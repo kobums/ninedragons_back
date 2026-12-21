@@ -48,7 +48,7 @@ type visitReq struct {
 	agent   string
 	lang    string
 	referer string
-	notify  bool // 사람 첫 접속(TTL 창) — ntfy 발송 대상
+	notify  bool // 사람 접속(폴링 경로 제외) — ntfy 발송 대상
 }
 
 var visitCh chan visitReq
