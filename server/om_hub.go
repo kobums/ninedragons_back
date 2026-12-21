@@ -324,6 +324,20 @@ func (h *OMHub) broadcastEvent(room *omRoom, event OMEventPayload) {
 	h.broadcastToRoom(room, OMMessage{Type: OMMsgEvent, Payload: event})
 }
 
+// omGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func omGameOverPayload(game *OMGame) OMGameOverPayload {
+	line := game.WinLine
+	if line == nil {
+		line = []OMCell{}
+	}
+	return OMGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		Line:       line,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *OMHub) finishIfOver(room *omRoom) {
 	game := room.Game
@@ -331,10 +345,6 @@ func (h *OMHub) finishIfOver(room *omRoom) {
 		return
 	}
 
-	line := game.WinLine
-	if line == nil {
-		line = []OMCell{}
-	}
 	winnerName := game.Names[game.Winner]
 
 	if game.Winner != "" {
@@ -353,13 +363,8 @@ func (h *OMHub) finishIfOver(room *omRoom) {
 	}
 
 	h.broadcastToRoom(room, OMMessage{
-		Type: OMMsgGameOver,
-		Payload: OMGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			Line:       line,
-		},
+		Type:    OMMsgGameOver,
+		Payload: omGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -657,6 +662,10 @@ func (h *OMHub) handleRejoin(client *OMClient, msg OMMessage) {
 		Type:    OMMsgGameState,
 		Payload: h.buildOMState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == OMPhaseGameOver {
+		h.sendToClient(client, OMMessage{Type: OMMsgGameOver, Payload: omGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

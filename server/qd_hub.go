@@ -330,6 +330,15 @@ func (h *QDHub) broadcastEvent(room *qdRoom, event QDEventPayload) {
 	h.broadcastToRoom(room, QDMessage{Type: QDMsgEvent, Payload: event})
 }
 
+// qdGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func qdGameOverPayload(game *QDGame) QDGameOverPayload {
+	return QDGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 방을 정리한다
 func (h *QDHub) finishIfOver(room *qdRoom) {
 	game := room.Game
@@ -338,12 +347,8 @@ func (h *QDHub) finishIfOver(room *qdRoom) {
 	}
 
 	h.broadcastToRoom(room, QDMessage{
-		Type: QDMsgGameOver,
-		Payload: QDGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: game.Names[game.Winner],
-			Reason:     game.EndReason,
-		},
+		Type:    QDMsgGameOver,
+		Payload: qdGameOverPayload(game),
 	})
 
 	log.Printf("[쿼리도][경기결과] game=%s | 승자=%s(%s) | 사유=%s | 소요=%s",
@@ -602,6 +607,10 @@ func (h *QDHub) handleRejoin(client *QDClient, msg QDMessage) {
 		Type:    QDMsgGameState,
 		Payload: h.buildQDState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == QDPhaseGameOver {
+		h.sendToClient(client, QDMessage{Type: QDMsgGameOver, Payload: qdGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

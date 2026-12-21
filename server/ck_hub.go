@@ -351,6 +351,18 @@ func (h *CKHub) broadcastEvent(room *ckRoom, event CKEventPayload) {
 	h.broadcastToRoom(room, CKMessage{Type: CKMsgEvent, Payload: event})
 }
 
+// ckGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func ckGameOverPayload(game *CKGame) CKGameOverPayload {
+	blackCount, whiteCount := ckCount(&game.Board)
+	return CKGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		BlackCount: blackCount,
+		WhiteCount: whiteCount,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *CKHub) finishIfOver(room *ckRoom) {
 	game := room.Game
@@ -359,7 +371,6 @@ func (h *CKHub) finishIfOver(room *ckRoom) {
 	}
 
 	winnerName := game.Names[game.Winner]
-	blackCount, whiteCount := ckCount(&game.Board)
 
 	switch {
 	case game.Winner == "":
@@ -385,14 +396,8 @@ func (h *CKHub) finishIfOver(room *ckRoom) {
 	}
 
 	h.broadcastToRoom(room, CKMessage{
-		Type: CKMsgGameOver,
-		Payload: CKGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			BlackCount: blackCount,
-			WhiteCount: whiteCount,
-		},
+		Type:    CKMsgGameOver,
+		Payload: ckGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -688,6 +693,10 @@ func (h *CKHub) handleRejoin(client *CKClient, msg CKMessage) {
 		Type:    CKMsgGameState,
 		Payload: h.buildCKState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == CKPhaseGameOver {
+		h.sendToClient(client, CKMessage{Type: CKMsgGameOver, Payload: ckGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

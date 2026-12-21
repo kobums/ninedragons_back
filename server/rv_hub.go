@@ -340,6 +340,18 @@ func (h *RVHub) broadcastEvent(room *rvRoom, event RVEventPayload) {
 	h.broadcastToRoom(room, RVMessage{Type: RVMsgEvent, Payload: event})
 }
 
+// rvGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func rvGameOverPayload(game *RVGame) RVGameOverPayload {
+	blackCount, whiteCount := rvCount(&game.Board)
+	return RVGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		BlackCount: blackCount,
+		WhiteCount: whiteCount,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *RVHub) finishIfOver(room *rvRoom) {
 	game := room.Game
@@ -372,14 +384,8 @@ func (h *RVHub) finishIfOver(room *rvRoom) {
 	}
 
 	h.broadcastToRoom(room, RVMessage{
-		Type: RVMsgGameOver,
-		Payload: RVGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			BlackCount: blackCount,
-			WhiteCount: whiteCount,
-		},
+		Type:    RVMsgGameOver,
+		Payload: rvGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -678,6 +684,10 @@ func (h *RVHub) handleRejoin(client *RVClient, msg RVMessage) {
 		Type:    RVMsgGameState,
 		Payload: h.buildRVState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == RVPhaseGameOver {
+		h.sendToClient(client, RVMessage{Type: RVMsgGameOver, Payload: rvGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

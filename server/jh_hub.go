@@ -400,6 +400,18 @@ func (h *JHHub) broadcastState(room *jhRoom) {
 	}
 }
 
+// jhGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func jhGameOverPayload(game *JHGame) JHGameOverPayload {
+	return JHGameOverPayload{
+		Winner:       game.Winner,
+		Reason:       game.EndReason,
+		Marker:       game.Marker,
+		JekyllName:   game.Names[JHJekyll],
+		HydeName:     game.Names[JHHyde],
+		RoundResults: append([]JHRoundResult{}, game.RoundResults...),
+	}
+}
+
 // finishIfOver 게임이 끝났으면 종료를 알리고 방을 정리한다
 func (h *JHHub) finishIfOver(room *jhRoom) {
 	game := room.Game
@@ -408,15 +420,8 @@ func (h *JHHub) finishIfOver(room *jhRoom) {
 	}
 
 	h.broadcastToRoom(room, JHMessage{
-		Type: JHMsgGameOver,
-		Payload: JHGameOverPayload{
-			Winner:       game.Winner,
-			Reason:       game.EndReason,
-			Marker:       game.Marker,
-			JekyllName:   game.Names[JHJekyll],
-			HydeName:     game.Names[JHHyde],
-			RoundResults: append([]JHRoundResult{}, game.RoundResults...),
-		},
+		Type:    JHMsgGameOver,
+		Payload: jhGameOverPayload(game),
 	})
 
 	log.Printf("[지킬앤하이드][경기결과] game=%s | 승자=%s(%s) | 마커=%d | 사유=%s | 소요=%s",
@@ -666,6 +671,10 @@ func (h *JHHub) handleRejoin(client *JHClient, msg JHMessage) {
 		Type:    JHMsgGameState,
 		Payload: h.buildJHState(room, client.Role),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == JHPhaseGameOver {
+		h.sendToClient(client, JHMessage{Type: JHMsgGameOver, Payload: jhGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

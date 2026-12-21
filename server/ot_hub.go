@@ -345,6 +345,15 @@ func (h *OTHub) broadcastEvent(room *otRoom, event OTEventPayload) {
 	h.broadcastToRoom(room, OTMessage{Type: OTMsgEvent, Payload: event})
 }
 
+// otGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func otGameOverPayload(game *OTGame) OTGameOverPayload {
+	return OTGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 방을 정리한다
 func (h *OTHub) finishIfOver(room *otRoom) {
 	game := room.Game
@@ -353,12 +362,8 @@ func (h *OTHub) finishIfOver(room *otRoom) {
 	}
 
 	h.broadcastToRoom(room, OTMessage{
-		Type: OTMsgGameOver,
-		Payload: OTGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: game.Names[game.Winner],
-			Reason:     game.EndReason,
-		},
+		Type:    OTMsgGameOver,
+		Payload: otGameOverPayload(game),
 	})
 
 	log.Printf("[오니타마][경기결과] game=%s | 승자=%s(%s) | 사유=%s | 소요=%s",
@@ -617,6 +622,10 @@ func (h *OTHub) handleRejoin(client *OTClient, msg OTMessage) {
 		Type:    OTMsgGameState,
 		Payload: h.buildOTState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == OTPhaseGameOver {
+		h.sendToClient(client, OTMessage{Type: OTMsgGameOver, Payload: otGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

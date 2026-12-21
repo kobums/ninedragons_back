@@ -313,6 +313,17 @@ func (h *LCHub) broadcastEvent(room *lcRoom, event LCEventPayload) {
 	h.broadcastToRoom(room, LCMessage{Type: LCMsgEvent, Payload: event})
 }
 
+// lcGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func lcGameOverPayload(game *LCGame) LCGameOverPayload {
+	return LCGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		SouthScore: game.Score(LCSouth),
+		NorthScore: game.Score(LCNorth),
+	}
+}
+
 // finishIfOver 게임이 끝났으면 점수를 공개하고 방을 정리한다
 func (h *LCHub) finishIfOver(room *lcRoom) {
 	game := room.Game
@@ -322,14 +333,8 @@ func (h *LCHub) finishIfOver(room *lcRoom) {
 
 	winnerName := game.Names[game.Winner]
 	h.broadcastToRoom(room, LCMessage{
-		Type: LCMsgGameOver,
-		Payload: LCGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			SouthScore: game.Score(LCSouth),
-			NorthScore: game.Score(LCNorth),
-		},
+		Type:    LCMsgGameOver,
+		Payload: lcGameOverPayload(game),
 	})
 
 	resultLabel := "무승부"
@@ -595,6 +600,10 @@ func (h *LCHub) handleRejoin(client *LCClient, msg LCMessage) {
 		Type:    LCMsgGameState,
 		Payload: h.buildLCState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == LCPhaseGameOver {
+		h.sendToClient(client, LCMessage{Type: LCMsgGameOver, Payload: lcGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

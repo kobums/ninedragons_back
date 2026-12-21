@@ -332,6 +332,20 @@ func (h *SMHub) broadcastEvent(room *smRoom, event SMEventPayload) {
 	h.broadcastToRoom(room, SMMessage{Type: SMMsgEvent, Payload: event})
 }
 
+// smGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func smGameOverPayload(game *SMGame) SMGameOverPayload {
+	line := game.WinLine
+	if line == nil {
+		line = []SMCell{}
+	}
+	return SMGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		Line:       line,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *SMHub) finishIfOver(room *smRoom) {
 	game := room.Game
@@ -339,10 +353,6 @@ func (h *SMHub) finishIfOver(room *smRoom) {
 		return
 	}
 
-	line := game.WinLine
-	if line == nil {
-		line = []SMCell{}
-	}
 	winnerName := game.Names[game.Winner]
 
 	if game.Winner != "" {
@@ -361,13 +371,8 @@ func (h *SMHub) finishIfOver(room *smRoom) {
 	}
 
 	h.broadcastToRoom(room, SMMessage{
-		Type: SMMsgGameOver,
-		Payload: SMGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			Line:       line,
-		},
+		Type:    SMMsgGameOver,
+		Payload: smGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -665,6 +670,10 @@ func (h *SMHub) handleRejoin(client *SMClient, msg SMMessage) {
 		Type:    SMMsgGameState,
 		Payload: h.buildSMState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == SMPhaseGameOver {
+		h.sendToClient(client, SMMessage{Type: SMMsgGameOver, Payload: smGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

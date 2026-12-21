@@ -347,6 +347,16 @@ func (h *CSHub) broadcastEvent(room *csRoom, event CSEventPayload) {
 	h.broadcastToRoom(room, CSMessage{Type: CSMsgEvent, Payload: event})
 }
 
+// csGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func csGameOverPayload(game *CSGame) CSGameOverPayload {
+	return CSGameOverPayload{
+		Winner:      game.Winner,
+		WinnerName:  game.Names[game.Winner],
+		Reason:      game.EndReason,
+		ClaimedCols: game.ClaimedBy(game.Winner),
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 방을 정리한다
 func (h *CSHub) finishIfOver(room *csRoom) {
 	game := room.Game
@@ -355,13 +365,8 @@ func (h *CSHub) finishIfOver(room *csRoom) {
 	}
 
 	h.broadcastToRoom(room, CSMessage{
-		Type: CSMsgGameOver,
-		Payload: CSGameOverPayload{
-			Winner:      game.Winner,
-			WinnerName:  game.Names[game.Winner],
-			Reason:      game.EndReason,
-			ClaimedCols: game.ClaimedBy(game.Winner),
-		},
+		Type:    CSMsgGameOver,
+		Payload: csGameOverPayload(game),
 	})
 
 	log.Printf("[캔트스톱][경기결과] game=%s | 승자=%s(%s) | 완등=%v | 소요=%s",
@@ -620,6 +625,10 @@ func (h *CSHub) handleRejoin(client *CSClient, msg CSMessage) {
 		Type:    CSMsgGameState,
 		Payload: h.buildCSState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == CSPhaseGameOver {
+		h.sendToClient(client, CSMessage{Type: CSMsgGameOver, Payload: csGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

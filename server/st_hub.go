@@ -487,6 +487,18 @@ func (h *STHub) broadcastEvent(room *stRoom, event STEventPayload) {
 	h.broadcastToRoom(room, STMessage{Type: STMsgEvent, Payload: event})
 }
 
+// stGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func stGameOverPayload(game *STGame) STGameOverPayload {
+	return STGameOverPayload{
+		Winner:     string(game.Winner),
+		Reason:     game.EndReason,
+		SouthName:  game.Names[STSouth],
+		NorthName:  game.Names[STNorth],
+		SouthCount: game.stoneCount(STSouth),
+		NorthCount: game.stoneCount(STNorth),
+	}
+}
+
 // finishIfOver 게임이 끝났으면 종료를 알리고 방을 정리한다
 func (h *STHub) finishIfOver(room *stRoom) {
 	game := room.Game
@@ -495,15 +507,8 @@ func (h *STHub) finishIfOver(room *stRoom) {
 	}
 
 	h.broadcastToRoom(room, STMessage{
-		Type: STMsgGameOver,
-		Payload: STGameOverPayload{
-			Winner:     string(game.Winner),
-			Reason:     game.EndReason,
-			SouthName:  game.Names[STSouth],
-			NorthName:  game.Names[STNorth],
-			SouthCount: game.stoneCount(STSouth),
-			NorthCount: game.stoneCount(STNorth),
-		},
+		Type:    STMsgGameOver,
+		Payload: stGameOverPayload(game),
 	})
 
 	winnerLabel := "무승부"
@@ -769,6 +774,10 @@ func (h *STHub) handleRejoin(client *STClient, msg STMessage) {
 		Type:    STMsgGameState,
 		Payload: h.buildSTState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == STPhaseGameOver {
+		h.sendToClient(client, STMessage{Type: STMsgGameOver, Payload: stGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리
