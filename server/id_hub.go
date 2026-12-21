@@ -421,7 +421,7 @@ func (h *IDHub) startGame(room *idRoom) {
 	master := room.Game.MasterSeat
 	h.broadcastEvent(room, IDEventPayload{Kind: "game_started", Seat: &master,
 		Name: room.Game.Players[master].Name,
-		Message: fmt.Sprintf("게임 시작 — 마스터는 %s님입니다. 음성으로 스무고개를 진행하세요 (질문 타임)",
+		Message: fmt.Sprintf("게임 시작: 마스터는 %s님입니다. 음성으로 스무고개를 진행하세요 (질문 타임)",
 			room.Game.Players[master].Name)})
 	h.afterProgress(room)
 }
@@ -621,7 +621,7 @@ func (h *IDHub) handlePhaseFired(sig idPhaseSignal) {
 	switch game.Phase {
 	case IDPhaseQuestion:
 		h.broadcastEvent(room, IDEventPayload{Kind: "afk",
-			Message: "질문 시간이 초과됐습니다 — 정답을 맞히지 못해 자동으로 종료합니다"})
+			Message: "질문 시간이 초과됐습니다. 정답을 맞히지 못해 자동으로 종료합니다"})
 		game.ForceQuestionTimeout()
 		log.Printf("[인사이더][자동진행] game=%s | 질문 타임 초과 — 전원 패배 종료", game.ID)
 
@@ -764,7 +764,7 @@ func (h *IDHub) finishGame(room *idRoom) {
 	insiderSeat := game.InsiderSeat
 	h.broadcastEvent(room, IDEventPayload{Kind: "game_over", Seat: &insiderSeat,
 		Name: insiderName,
-		Message: fmt.Sprintf("게임 종료 — 인사이더는 %s님, 테마는 [%s]였습니다. %s",
+		Message: fmt.Sprintf("게임 종료: 인사이더는 %s님, 테마는 [%s]였습니다. %s",
 			insiderName, game.Word, result.Message)})
 	// 최종 스냅샷(역할·제시어 전원 공개)을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 id_game_over 를 보고 스스로 끝난다)

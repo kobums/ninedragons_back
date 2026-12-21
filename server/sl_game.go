@@ -324,8 +324,8 @@ func (g *SLGame) Take(seat int, colors []SLGem) error {
 	if len(colors) == SLTakeSame && colors[0] == colors[1] {
 		gem := colors[0]
 		if g.Bank.get(gem) < SLTakeSameMin {
-			return fmt.Errorf("%s이(가) 공동 창고에 %d개 이상 있어야 2개를 가져올 수 있습니다",
-				slGemLabel(gem), SLTakeSameMin)
+			return fmt.Errorf("%s", josaf("%s이(가) 공동 창고에 %d개 이상 있어야 2개를 가져올 수 있습니다",
+				slGemLabel(gem), SLTakeSameMin))
 		}
 		g.Bank.add(gem, -SLTakeSame)
 		p.Tokens.add(gem, SLTakeSame)
@@ -345,7 +345,7 @@ func (g *SLGame) Take(seat int, colors []SLGem) error {
 		}
 		seen[c] = true
 		if g.Bank.get(c) < 1 {
-			return fmt.Errorf("공동 창고에 %s이(가) 없습니다", slGemLabel(c))
+			return fmt.Errorf("%s", josaf("공동 창고에 %s이(가) 없습니다", slGemLabel(c)))
 		}
 	}
 	// 3개 미만이면 "남은 색이 그것뿐"일 때만 허용한다 (덜 가져오는 꼼수 방지)
@@ -537,7 +537,7 @@ func (g *SLGame) afterAction(p *SLPlayer) {
 		g.Phase = SLPhaseDiscard
 		g.StateSeq++
 		g.emit("discard_needed", p.Seat, fmt.Sprintf(
-			"%s님의 토큰이 %d개입니다 — %d개를 버려 %d개로 맞춰야 합니다",
+			"%s님의 토큰이 %d개입니다. %d개를 버려 %d개로 맞춰야 합니다",
 			p.Name, p.Tokens.total(), p.Tokens.total()-SLTokenLimit, SLTokenLimit))
 		return
 	}
@@ -582,7 +582,7 @@ func (g *SLGame) awardNoble(p *SLPlayer) {
 	msg := fmt.Sprintf("%s님에게 귀족 타일 %d번이 찾아왔습니다 (명성 점수 %d)",
 		p.Name, noble.ID, noble.Points)
 	if extra > 0 {
-		msg += fmt.Sprintf(" — 조건을 만족한 귀족 타일이 %d장이라 번호가 앞선 한 장만 갑니다", extra+1)
+		msg += fmt.Sprintf("조건을 만족한 귀족 타일이 %d장이라 번호가 앞선 한 장만 갑니다", extra+1)
 	}
 	g.emit("noble", p.Seat, msg)
 }
@@ -605,7 +605,7 @@ func (g *SLGame) endTurn() {
 		if !g.LastRound && p.Points >= SLWinPoints {
 			g.LastRound = true
 			g.emit("last_round", seat, fmt.Sprintf(
-				"%s님이 명성 점수 %d점에 닿았습니다 — 이번 라운드까지만 진행합니다",
+				"%s님이 명성 점수 %d점에 닿았습니다. 이번 라운드까지만 진행합니다",
 				p.Name, SLWinPoints))
 		}
 	}
@@ -655,10 +655,10 @@ func (g *SLGame) finish(reason string) {
 		}
 	}
 
-	msg := fmt.Sprintf("%s — %s님이 명성 점수 %d점으로 승리했습니다",
+	msg := fmt.Sprintf("%s: %s님이 명성 점수 %d점으로 승리했습니다",
 		reason, strings.Join(names, "·"), bestPoints)
 	if len(seats) > 1 {
-		msg = fmt.Sprintf("%s — %s님이 명성 점수 %d점·개발 카드 %d장으로 공동 승리했습니다",
+		msg = fmt.Sprintf("%s: %s님이 명성 점수 %d점·개발 카드 %d장으로 공동 승리했습니다",
 			reason, strings.Join(names, "·"), bestPoints, fewestCards)
 	}
 	g.Result = &SLResult{WinnerSeats: seats, WinnerNames: names, Message: msg}

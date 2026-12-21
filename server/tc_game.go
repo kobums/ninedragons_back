@@ -1269,10 +1269,10 @@ func (g *TCGame) finishHand() {
 	if oneTwo {
 		if first%2 == 0 {
 			d02 += 200
-			detail = "원투 피니시! 0·2팀 +200"
+			detail = "원투 피니시. 0·2팀 +200"
 		} else {
 			d13 += 200
-			detail = "원투 피니시! 1·3팀 +200"
+			detail = "원투 피니시. 1·3팀 +200"
 		}
 	} else {
 		loser := -1

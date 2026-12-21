@@ -433,7 +433,7 @@ func (h *VGHub) startGame(room *vgRoom) {
 	first := room.Game.FirstSeat
 	h.broadcastEvent(room, VGEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님 선공 (총 %d라운드, 각자 주사위 %d개)",
+		Message: fmt.Sprintf("게임 시작: %s님 선공 (총 %d라운드, 각자 주사위 %d개)",
 			room.Game.Players[first].Name, VGTotalRounds, VGDiceCount)})
 	h.broadcastState(room)
 }
@@ -580,7 +580,7 @@ func (h *VGHub) handleRoundFired(sig vgRoundSignal) {
 		game.ID, game.Round, first)
 	h.broadcastEvent(room, VGEventPayload{Kind: "round_started", Seat: &first,
 		Name: game.Players[first].Name,
-		Message: fmt.Sprintf("%d라운드 시작 — %s님부터 배치합니다",
+		Message: fmt.Sprintf("%d라운드 시작: %s님부터 배치합니다",
 			game.Round, game.Players[first].Name)})
 	h.broadcastState(room)
 }
@@ -742,10 +742,10 @@ func (h *VGHub) finishGame(room *vgRoom) {
 
 	message := ""
 	if len(game.WinnerSeats) == 1 {
-		message = fmt.Sprintf("%s님이 총 %d만 달러로 승리했습니다!",
+		message = fmt.Sprintf("%s님이 총 %d만 달러로 승리했습니다",
 			winnerNames[0], totals[game.WinnerSeats[0]])
 	} else {
-		message = fmt.Sprintf("%s님이 총 %d만 달러로 공동 승리했습니다!",
+		message = fmt.Sprintf("%s님이 총 %d만 달러로 공동 승리했습니다",
 			strings.Join(winnerNames, "님, "), totals[game.WinnerSeats[0]])
 	}
 	first := game.WinnerSeats[0]

@@ -419,7 +419,7 @@ func (h *DMHub) startGame(room *dmRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, DMEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님이 첫 리드입니다 (%d핸드 총점제)",
+		Message: fmt.Sprintf("게임 시작: %s님이 첫 리드입니다 (%d핸드 총점제)",
 			room.Game.Players[first].Name, DMHands)})
 	h.afterProgress(room)
 }
@@ -708,11 +708,11 @@ func (h *DMHub) finishGame(room *dmRoom) {
 		names = append(names, displayName(p.Name))
 	}
 
-	message := fmt.Sprintf("%s님이 %d핸드 총점 1위로 승리했습니다!",
+	message := fmt.Sprintf("%s님이 %d핸드 총점 1위로 승리했습니다",
 		strings.Join(winnerNames, " · "), DMHands)
 	reason := "top_points"
 	if len(winnerNames) > 1 {
-		message = fmt.Sprintf("동점 공동 우승 — %s", strings.Join(winnerNames, " · "))
+		message = fmt.Sprintf("동점 공동 우승: %s", strings.Join(winnerNames, " · "))
 		reason = "tie_points"
 	}
 

@@ -418,7 +418,7 @@ func (h *NTHub) startGame(room *ntRoom) {
 	first := room.Game.FirstSeat
 	h.broadcastEvent(room, NTEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님 선 (덱 %d장, 시작 칩 %d개)",
+		Message: fmt.Sprintf("게임 시작: %s님 선 (덱 %d장, 시작 칩 %d개)",
 			room.Game.Players[first].Name, NTDeckSize, NTStartChips)})
 	h.broadcastState(room)
 }
@@ -692,7 +692,7 @@ func (h *NTHub) finishGame(room *ntRoom) {
 	}
 	h.broadcastEvent(room, NTEventPayload{Kind: "game_over", Seat: &first,
 		Name: strings.Join(winnerNames, ", "),
-		Message: fmt.Sprintf("%s님이 최저 %d점으로 승리했습니다!",
+		Message: fmt.Sprintf("%s님이 최저 %d점으로 승리했습니다",
 			strings.Join(winnerNames, "님, "), firstScore)})
 	// 전원 칩·점수가 공개된 쇼다운 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 nt_game_over 를 보고 스스로 끝난다)

@@ -533,7 +533,7 @@ func (g *AZGame) Start(rng *rand.Rand) error {
 	g.StateSeq++
 
 	g.pushEvent("round_start", -1, fmt.Sprintf(
-		"1라운드 시작 — 진열대 %d개에 타일 4장씩을 올렸습니다", len(g.Factories)))
+		"1라운드 시작: 진열대 %d개에 타일 4장씩을 올렸습니다", len(g.Factories)))
 	return nil
 }
 
@@ -744,7 +744,7 @@ func (g *AZGame) tileWall() {
 		summary = append(summary, fmt.Sprintf("%s +%d-%d=%d",
 			g.Players[r.Seat].Name, r.Gained, r.Penalty, r.Total))
 	}
-	message := fmt.Sprintf("%d라운드 정산 — %s", g.Round, strings.Join(summary, " · "))
+	message := fmt.Sprintf("%d라운드 정산: %s", g.Round, strings.Join(summary, " · "))
 	g.RoundResult = &AZRoundResult{Rows: rows, Message: message}
 
 	g.Phase = AZPhaseTiling
@@ -788,7 +788,7 @@ func (g *AZGame) AdvanceRound(rng *rand.Rand) {
 	g.Phase = AZPhaseDrafting
 	g.StateSeq++
 	g.pushEvent("round_start", g.CurrentSeat, fmt.Sprintf(
-		"%d라운드 시작 — %s님이 선입니다", g.Round, g.Players[g.CurrentSeat].Name))
+		"%d라운드 시작: %s님이 선입니다", g.Round, g.Players[g.CurrentSeat].Name))
 }
 
 // azWinners 최고점 좌석 (동점이면 완성 가로줄이 많은 쪽, 그래도 같으면 공동)
@@ -837,13 +837,13 @@ func (g *AZGame) finish(reason string) {
 		tail = "라운드 상한에 닿아 게임이 끝났습니다"
 	}
 
-	message := fmt.Sprintf("%s — 승자 없음", tail)
+	message := fmt.Sprintf("%s: 승자 없음", tail)
 	if len(names) > 0 {
 		best := g.Players[seats[0]].Score
 		if len(names) == 1 {
-			message = fmt.Sprintf("%s — %s님 승리! (%d점)", tail, names[0], best)
+			message = fmt.Sprintf("%s: %s님 승리 (%d점)", tail, names[0], best)
 		} else {
-			message = fmt.Sprintf("%s — %d명 공동 승리! (%d점)", tail, len(names), best)
+			message = fmt.Sprintf("%s: %d명 공동 승리 (%d점)", tail, len(names), best)
 		}
 	}
 

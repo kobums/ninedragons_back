@@ -271,7 +271,7 @@ func (g *VGGame) settleRound() {
 		parts = append(parts, fmt.Sprintf("%s +%d만 달러", p.Name, gains[p.Seat]))
 	}
 	g.RoundResult = &VGRoundResult{
-		Message: fmt.Sprintf("%d라운드 정산 — %s", g.Round, strings.Join(parts, ", ")),
+		Message: fmt.Sprintf("%d라운드 정산: %s", g.Round, strings.Join(parts, ", ")),
 	}
 	g.Phase = VGPhaseRoundEnd
 	g.CurrentSeat = -1

@@ -424,7 +424,7 @@ func (h *CTHub) startGame(room *ctRoom) {
 
 	h.broadcastEvent(room, CTEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 각자 건물 카드 %d장과 금화 %d개로 시작합니다. 건물 %d채를 먼저 완성하면 그 라운드까지만 진행합니다",
+			"게임 시작: %d인전, 각자 건물 카드 %d장과 금화 %d개로 시작합니다. 건물 %d채를 먼저 완성하면 그 라운드까지만 진행합니다",
 			n, CTHandStart, CTGoldStart, CTBuildTarget)})
 	h.afterProgress(room)
 }

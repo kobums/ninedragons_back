@@ -434,7 +434,7 @@ func (h *LVHub) startGame(room *lvRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, LVEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님 선공 (목표 %d토큰)",
+		Message: fmt.Sprintf("게임 시작: %s님 선공 (목표 %d토큰)",
 			room.Game.Players[first].Name, room.Game.TargetTokens)})
 	h.broadcastState(room)
 }
@@ -552,33 +552,33 @@ func (h *LVHub) announcePlay(room *lvRoom, client *LVClient, res *LVPlayResult) 
 	message := ""
 	switch {
 	case res.NoEffect:
-		message = fmt.Sprintf("%s님이 %s을(를) 냈습니다 — 지정할 대상이 없어 효과가 없습니다", actorName, cardLabel)
+		message = josaf("%s님이 %s을(를) 냈습니다. 지정할 대상이 없어 효과가 없습니다", actorName, cardLabel)
 	case res.Card == LVGuard && res.TargetSeat >= 0:
 		outcome := "빗나감"
 		if res.GuessCorrect {
-			outcome = "적중!"
+			outcome = "적중"
 		}
-		message = fmt.Sprintf("%s님이 경비병으로 %s님의 카드를 %s(%d)(으)로 추측 — %s",
+		message = josaf("%s님이 경비병으로 %s님의 카드를 %s(%d)(으)로 추측: %s",
 			actorName, targetName, lvCardName(res.Guess), res.Guess, outcome)
 	case res.Card == LVPriest:
 		message = fmt.Sprintf("%s님이 사제로 %s님의 손패를 확인했습니다", actorName, targetName)
 	case res.Card == LVBaron:
-		outcome := "동점 — 무효"
+		outcome := "동점: 무효"
 		if res.BaronLoserSeat >= 0 {
 			outcome = fmt.Sprintf("%s님 패배", game.Players[res.BaronLoserSeat].Name)
 		}
-		message = fmt.Sprintf("%s님이 남작으로 %s님과 손패를 비교 — %s", actorName, targetName, outcome)
+		message = fmt.Sprintf("%s님이 남작으로 %s님과 손패를 비교: %s", actorName, targetName, outcome)
 	case res.Card == LVHandmaid:
 		message = fmt.Sprintf("%s님이 시녀의 보호를 받습니다 (다음 자기 턴까지)", actorName)
 	case res.Card == LVPrince:
-		message = fmt.Sprintf("%s님이 왕자로 %s님의 손패 %s(%d)을(를) 버리게 했습니다",
+		message = josaf("%s님이 왕자로 %s님의 손패 %s(%d)을(를) 버리게 했습니다",
 			actorName, targetName, lvCardName(res.PrinceDiscarded), res.PrinceDiscarded)
 	case res.Card == LVKing:
 		message = fmt.Sprintf("%s님이 왕으로 %s님과 손패를 교환했습니다", actorName, targetName)
 	case res.Card == LVPrincess:
 		message = fmt.Sprintf("%s님이 공주를 버려 탈락했습니다", actorName)
 	default: // 백작부인 등 효과 없는 카드
-		message = fmt.Sprintf("%s님이 %s을(를) 냈습니다", actorName, cardLabel)
+		message = josaf("%s님이 %s을(를) 냈습니다", actorName, cardLabel)
 	}
 
 	event := LVEventPayload{Kind: "card_played", Seat: &seat, Name: actorName, Message: message}
@@ -597,13 +597,13 @@ func (h *LVHub) announcePlay(room *lvRoom, client *LVClient, res *LVPlayResult) 
 		}})
 	}
 	if res.Card == LVBaron && res.TargetSeat >= 0 && !res.NoEffect {
-		outcome := "동점 — 무효"
+		outcome := "동점: 무효"
 		if res.BaronLoserSeat >= 0 {
 			outcome = fmt.Sprintf("%s님 탈락", game.Players[res.BaronLoserSeat].Name)
 		}
 		private := LVMessage{Type: LVMsgPrivate, Payload: LVPrivatePayload{
 			Kind: "baron",
-			Message: fmt.Sprintf("남작 비교 — %s: %s(%d) vs %s: %s(%d) → %s",
+			Message: fmt.Sprintf("남작 비교: %s: %s(%d) vs %s: %s(%d) → %s",
 				actorName, lvCardName(res.BaronActorCard), res.BaronActorCard,
 				targetName, lvCardName(res.BaronTargetCard), res.BaronTargetCard, outcome),
 		}}
@@ -635,7 +635,7 @@ func (h *LVHub) announceRoundEnd(room *lvRoom) {
 		game.ID, game.RoundNo, winner, displayName(game.Players[winner].Name), rr.Reason)
 	h.broadcastEvent(room, LVEventPayload{Kind: "round_end", Seat: &winner,
 		Name: game.Players[winner].Name,
-		Message: fmt.Sprintf("%s님이 라운드 승리 (%s) — 토큰 %d개",
+		Message: fmt.Sprintf("%s님이 라운드 승리 (%s): 토큰 %d개",
 			game.Players[winner].Name, reason, game.Players[winner].Tokens)})
 }
 
@@ -663,7 +663,7 @@ func (h *LVHub) handleRoundFired(sig lvRoundSignal) {
 	log.Printf("[러브레터][라운드시작] game=%s | %d라운드 | 선공=seat%d", game.ID, game.RoundNo, first)
 	h.broadcastEvent(room, LVEventPayload{Kind: "round_started", Seat: &first,
 		Name:    game.Players[first].Name,
-		Message: fmt.Sprintf("%d라운드 시작 — %s님 선공", game.RoundNo, game.Players[first].Name)})
+		Message: fmt.Sprintf("%d라운드 시작: %s님 선공", game.RoundNo, game.Players[first].Name)})
 	h.broadcastState(room)
 }
 
@@ -821,7 +821,7 @@ func (h *LVHub) finishGame(room *lvRoom) {
 
 	h.broadcastEvent(room, LVEventPayload{Kind: "game_over", Seat: &game.WinnerSeat,
 		Name:    winnerName,
-		Message: fmt.Sprintf("%s님이 최종 승리했습니다!", winnerName)})
+		Message: fmt.Sprintf("%s님이 최종 승리했습니다", winnerName)})
 	// 최종 토큰이 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 lv_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

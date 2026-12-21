@@ -175,7 +175,7 @@ func (g *SUGame) Start(rng *rand.Rand) error {
 	g.Phase = SUPhaseTake
 	g.StateSeq++
 	g.emit("game_started", g.CurrentSeat, fmt.Sprintf(
-		"게임 시작 — 각자 주식 카드 1장과 돈 %d원으로 시작합니다. 덱 %d장(3장은 게임에서 제외). %s님부터 시작합니다",
+		"게임 시작: 각자 주식 카드 1장과 돈 %d원으로 시작합니다. 덱 %d장(3장은 게임에서 제외). %s님부터 시작합니다",
 		SUStartMoney, len(g.Deck), g.Players[g.CurrentSeat].Name))
 	return nil
 }
@@ -313,14 +313,14 @@ func (g *SUGame) Take(seat int, from string) error {
 func (g *SUGame) takeFromDeck(seat int) error {
 	p := g.Players[seat]
 	if len(g.Deck) == 0 {
-		return errors.New("덱이 비었습니다 — 시장에서 가져오세요")
+		return errors.New("덱이 비었습니다. 시장에서 가져오세요")
 	}
 	cost, ok := g.deckPlan(seat)
 	if !ok {
-		return errors.New("덱에 남은 카드가 모두 내가 대주주인 회사입니다 — 시장에서 가져오세요")
+		return errors.New("덱에 남은 카드가 모두 내가 대주주인 회사입니다. 시장에서 가져오세요")
 	}
 	if cost > p.Money {
-		return errors.New("덱 위에 얹을 안티가 부족합니다 — 시장에서 가져오세요")
+		return errors.New("덱 위에 얹을 안티가 부족합니다. 시장에서 가져오세요")
 	}
 
 	// pot 이 차례가 시작되기 전에 이미 덱 위에 쌓여 있던 판돈.
@@ -573,10 +573,10 @@ func (g *SUGame) settle(reason string) {
 		}
 	}
 
-	msg := fmt.Sprintf("정산 완료 — %s님이 %d원으로 승리했습니다",
+	msg := fmt.Sprintf("정산 완료: %s님이 %d원으로 승리했습니다",
 		strings.Join(winnerNames, "·"), best)
 	if len(winnerNames) > 1 {
-		msg = fmt.Sprintf("정산 완료 — %s님이 %d원으로 공동 승리했습니다",
+		msg = fmt.Sprintf("정산 완료: %s님이 %d원으로 공동 승리했습니다",
 			strings.Join(winnerNames, "·"), best)
 	}
 	if reason != "" {

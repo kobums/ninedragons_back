@@ -312,7 +312,7 @@ func (g *IPGame) resolveFoldWin() {
 	g.Pot = 0
 	g.RoundResult = &IPRoundResult{
 		WinnerSeats: []int{winner},
-		Message: fmt.Sprintf("남은 전원이 폴드 — %s님이 팟 %d칩을 가져갑니다",
+		Message: fmt.Sprintf("남은 전원이 폴드: %s님이 팟 %d칩을 가져갑니다",
 			g.Players[winner].Name, pot),
 	}
 	g.CurrentSeat = -1
@@ -367,11 +367,11 @@ func (g *IPGame) resolveShowdown() {
 	}
 	verb := fmt.Sprintf("%s이 팟 %d칩을 가져갑니다", strings.Join(winNames, ", "), pot)
 	if len(winners) > 1 {
-		verb = fmt.Sprintf("동점! %s이 팟 %d칩을 나눠 가집니다", strings.Join(winNames, ", "), pot)
+		verb = fmt.Sprintf("동점. %s이 팟 %d칩을 나눠 가집니다", strings.Join(winNames, ", "), pot)
 	}
 	g.RoundResult = &IPRoundResult{
 		WinnerSeats: sortedWinners,
-		Message:     fmt.Sprintf("쇼다운 — %s → %s", strings.Join(parts, " · "), verb),
+		Message:     fmt.Sprintf("쇼다운: %s → %s", strings.Join(parts, " · "), verb),
 	}
 	g.CurrentSeat = -1
 	g.Phase = IPPhaseShowdown

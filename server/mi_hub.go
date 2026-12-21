@@ -814,7 +814,7 @@ func (h *MIHub) finishGame(room *miRoom) {
 		headline = "클리어"
 	}
 	h.broadcastEvent(room, MIEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s! %s", headline, result.Message)})
+		Message: fmt.Sprintf("게임 종료: %s! %s", headline, result.Message)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 mi_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

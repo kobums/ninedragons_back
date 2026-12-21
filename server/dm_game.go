@@ -120,7 +120,7 @@ func (g *DMGame) startHand(rng *rand.Rand, lead int) {
 	g.CurrentSeat = lead
 	g.Phase = DMPhasePlaying
 	g.StateSeq++
-	g.emit("hand_start", lead, fmt.Sprintf("%d번째 핸드 시작 — 각 %d장, %s님이 리드입니다",
+	g.emit("hand_start", lead, fmt.Sprintf("%d번째 핸드 시작: 각 %d장, %s님이 리드입니다",
 		g.HandNo, per, g.Players[lead].Name))
 }
 
@@ -270,7 +270,7 @@ func (g *DMGame) Play(seat int, cards []int) error {
 	if len(p.Hand) == 0 {
 		g.OutCount++
 		p.OutRank = g.OutCount
-		g.emit("out", seat, fmt.Sprintf("%s님이 %d등으로 손을 모두 털었습니다!", p.Name, p.OutRank))
+		g.emit("out", seat, fmt.Sprintf("%s님이 %d등으로 손을 모두 털었습니다", p.Name, p.OutRank))
 	}
 	if g.activeCount() <= 1 {
 		g.finishHand()
@@ -292,7 +292,7 @@ func (g *DMGame) Pass(seat int) error {
 		return errors.New("당신의 차례가 아닙니다")
 	}
 	if g.Table == nil {
-		return errors.New("리드는 패스할 수 없습니다 — 세트를 내세요")
+		return errors.New("리드는 패스할 수 없습니다. 세트를 내세요")
 	}
 	g.emit("pass", seat, fmt.Sprintf("%s님이 패스했습니다", g.Players[seat].Name))
 
@@ -316,7 +316,7 @@ func (g *DMGame) Pass(seat int) error {
 	if g.Players[lead].OutRank > 0 {
 		lead = g.nextActiveAfter(lead)
 	}
-	g.emit("trick_won", lead, fmt.Sprintf("전원 패스 — %s님이 새 리드를 잡습니다", g.Players[lead].Name))
+	g.emit("trick_won", lead, fmt.Sprintf("전원 패스: %s님이 새 리드를 잡습니다", g.Players[lead].Name))
 	g.Table = nil
 	g.LeadSeat = lead
 	g.CurrentSeat = lead
@@ -403,7 +403,7 @@ func (g *DMGame) finishHand() {
 	for _, s := range order {
 		names = append(names, g.Players[s].Name)
 	}
-	msg := fmt.Sprintf("%d번째 핸드 종료 — 순위: %s", g.HandNo, strings.Join(names, " → "))
+	msg := fmt.Sprintf("%d번째 핸드 종료. 순위: %s", g.HandNo, strings.Join(names, " → "))
 	g.HandResult = &DMHandResult{Order: append([]int{}, order...), Message: msg}
 	g.NextLeadSeat = order[0]
 	g.Table = nil

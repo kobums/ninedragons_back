@@ -170,13 +170,13 @@ func joGrade(score, totalRounds int) string {
 func joGradeMessage(score, totalRounds int) string {
 	switch joGrade(score, totalRounds) {
 	case "만점":
-		return fmt.Sprintf("만점! %d라운드를 하나도 놓치지 않았습니다", totalRounds)
+		return fmt.Sprintf("만점. %d라운드를 하나도 놓치지 않았습니다", totalRounds)
 	case "우수":
-		return fmt.Sprintf("우수 — %d점, 손발이 척척 맞았습니다", score)
+		return fmt.Sprintf("우수: %d점, 손발이 척척 맞았습니다", score)
 	case "보통":
-		return fmt.Sprintf("보통 — %d점, 절반은 넘겼습니다", score)
+		return fmt.Sprintf("보통: %d점, 절반은 넘겼습니다", score)
 	default:
-		return fmt.Sprintf("재도전 — %d점, 다음엔 더 통하는 단어를 골라 봅시다", score)
+		return fmt.Sprintf("재도전: %d점, 다음엔 더 통하는 단어를 골라 봅시다", score)
 	}
 }
 
@@ -230,7 +230,7 @@ func (g *JOGame) beginRound() {
 	g.Phase = JOPhaseClue
 	g.StateSeq++
 	g.emit("round_start", g.GuesserSeat, fmt.Sprintf(
-		"%d/%d 라운드 — %s님이 맞히는 사람입니다. 나머지는 제시어를 보고 단서 한 단어를 내세요",
+		"%d/%d 라운드: %s님이 맞히는 사람입니다. 나머지는 제시어를 보고 단서 한 단어를 내세요",
 		g.Round, g.TotalRounds, g.Players[g.GuesserSeat].Name))
 }
 
@@ -320,7 +320,7 @@ func (g *JOGame) closeClues() {
 	g.Phase = JOPhaseGuess
 	g.StateSeq++
 	g.emit("clues_revealed", g.GuesserSeat, fmt.Sprintf(
-		"단서 %d개 중 %d개가 살아남았습니다 — %s님, 답을 맞혀 보세요",
+		"단서 %d개 중 %d개가 살아남았습니다. %s님, 답을 맞혀 보세요",
 		len(views), alive, g.Players[g.GuesserSeat].Name))
 }
 
@@ -344,7 +344,7 @@ func (g *JOGame) SubmitGuess(seat int, text string) error {
 
 	g.Guess = guess
 	if joNormalize(guess) == joNormalize(g.Word) {
-		g.finishRound(true, false, 1, fmt.Sprintf("정답입니다 — '%s'", guess))
+		g.finishRound(true, false, 1, fmt.Sprintf("정답입니다. '%s'", guess))
 		return nil
 	}
 
@@ -352,7 +352,7 @@ func (g *JOGame) SubmitGuess(seat int, text string) error {
 	g.StateSeq++
 	// 제시어는 아직 밝히지 않는다 — 인정 창이 닫힌 뒤 history 로 공개된다
 	g.emit("judging", seat, fmt.Sprintf(
-		"%s님의 답은 '%s' — 제시어와 다릅니다. 통했다고 보면 [정답 인정]을 눌러 주세요",
+		"%s님의 답은 '%s'입니다. 제시어와 다릅니다. 통했다고 보면 [정답 인정]을 눌러 주세요",
 		g.Players[seat].Name, guess))
 	return nil
 }
@@ -366,7 +366,7 @@ func (g *JOGame) Pass(seat int) error {
 		return errors.New("맞히는 사람만 넘길 수 있습니다")
 	}
 	g.Guess = ""
-	g.finishRound(false, false, 0, "넘어갔습니다 — 점수 변동 없음")
+	g.finishRound(false, false, 0, "넘어갔습니다. 점수 변동 없음")
 	return nil
 }
 
@@ -376,7 +376,7 @@ func (g *JOGame) ForcePass() {
 		return
 	}
 	g.Guess = ""
-	g.finishRound(false, false, 0, "시간이 지나 자동으로 넘어갔습니다 — 점수 변동 없음")
+	g.finishRound(false, false, 0, "시간이 지나 자동으로 넘어갔습니다. 점수 변동 없음")
 }
 
 // Accept 오답 인정 — 출제자를 뺀 누구든 한 명이면 정답 처리된다 (협력 게임)
@@ -421,7 +421,7 @@ func (g *JOGame) finishRound(correct, accepted bool, delta int, msg string) {
 		kind = "round_correct"
 	}
 	g.emit(kind, g.GuesserSeat, fmt.Sprintf(
-		"%d라운드 — 제시어는 '%s' 였습니다. %s (총점 %d/%d)",
+		"%d라운드: 제시어는 '%s' 였습니다. %s (총점 %d/%d)",
 		g.Round, g.Word, msg, g.Score, g.TotalRounds))
 }
 
@@ -442,6 +442,6 @@ func (g *JOGame) finish() {
 	g.Phase = JOPhaseGameOver
 	g.GuesserSeat = -1
 	g.StateSeq++
-	g.emit("game_over", -1, fmt.Sprintf("게임 종료 — 총점 %d/%d. %s",
+	g.emit("game_over", -1, fmt.Sprintf("게임 종료: 총점 %d/%d. %s",
 		g.Score, g.TotalRounds, joGradeMessage(g.Score, g.TotalRounds)))
 }

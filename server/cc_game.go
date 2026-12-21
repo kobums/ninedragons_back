@@ -134,7 +134,7 @@ func (g *CCGame) startTurn(rng *rand.Rand) {
 	g.Phase = CCPhaseRolling
 	g.StateSeq++
 	cur := g.Players[g.CurrentSeat]
-	g.emit("turn", cur.Seat, fmt.Sprintf("%s님의 차례 — 컵 속에서 주사위를 굴렸습니다", cur.Name))
+	g.emit("turn", cur.Seat, fmt.Sprintf("%s님의 차례: 컵 속에서 주사위를 굴렸습니다", cur.Name))
 }
 
 // Declare 선언 — 1~4 만 유효하다. X(0)는 선언할 수 없으므로 X 를 굴린
@@ -151,7 +151,7 @@ func (g *CCGame) Declare(seat, value int, rng *rand.Rand) error {
 		return errors.New("1~4 사이 값을 선언하세요")
 	}
 	g.Declared = value
-	g.emit("declared", seat, fmt.Sprintf("%s님이 [%d]를 선언했습니다 — 의심하거나 믿으세요",
+	g.emit("declared", seat, fmt.Sprintf("%s님이 [%d]를 선언했습니다. 의심하거나 믿으세요",
 		g.Players[seat].Name, value))
 
 	g.responders = map[int]bool{}
@@ -209,14 +209,14 @@ func (g *CCGame) SubmitDoubt(seat int, rng *rand.Rand) {
 
 	lie := g.Roll == CCRollX || g.Roll != g.Declared
 	if lie {
-		msg := fmt.Sprintf("의심 성공 — 실제 주사위는 [%s]였습니다. %s님의 말이 다리에서 떨어집니다",
+		msg := fmt.Sprintf("의심 성공: 실제 주사위는 [%s]였습니다. %s님의 말이 다리에서 떨어집니다",
 			ccDieName(g.Roll), declarer.Name)
 		g.Reveal = &CCReveal{Seat: declarer.Seat, Declared: g.Declared, Actual: g.Roll,
 			DoubterSeat: seat, Result: "doubt_success", Message: msg}
 		g.emit("reveal", declarer.Seat, msg)
 		g.fall(declarer)
 	} else {
-		msg := fmt.Sprintf("의심 실패 — 실제 주사위도 [%s]였습니다. %s님의 말이 떨어지고 %s님은 %d칸 전진합니다",
+		msg := fmt.Sprintf("의심 실패: 실제 주사위도 [%s]였습니다. %s님의 말이 떨어지고 %s님은 %d칸 전진합니다",
 			ccDieName(g.Roll), doubter.Name, declarer.Name, g.Declared)
 		g.Reveal = &CCReveal{Seat: declarer.Seat, Declared: g.Declared, Actual: g.Roll,
 			DoubterSeat: seat, Result: "doubt_fail", Message: msg}
@@ -231,7 +231,7 @@ func (g *CCGame) SubmitDoubt(seat int, rng *rand.Rand) {
 // 않는다 (lastReveal.actual = -1, 성공한 블러핑은 비밀로 남는다).
 func (g *CCGame) resolvePass(rng *rand.Rand) {
 	declarer := g.Players[g.CurrentSeat]
-	msg := fmt.Sprintf("모두가 믿었습니다 — %s님이 %d칸 전진합니다", declarer.Name, g.Declared)
+	msg := fmt.Sprintf("모두가 믿었습니다. %s님이 %d칸 전진합니다", declarer.Name, g.Declared)
 	g.Reveal = &CCReveal{Seat: declarer.Seat, Declared: g.Declared, Actual: -1,
 		DoubterSeat: -1, Result: "pass", Message: msg}
 	g.emit("pass", declarer.Seat, msg)
@@ -257,7 +257,7 @@ func (g *CCGame) advance(p *CCPlayer, steps int) {
 	pos += steps
 	if pos > CCBridgeLen {
 		p.Crossed++
-		g.emit("crossed", p.Seat, fmt.Sprintf("%s님의 말이 다리를 건넜습니다! (통과 %d개)",
+		g.emit("crossed", p.Seat, fmt.Sprintf("%s님의 말이 다리를 건넜습니다 (통과 %d개)",
 			p.Name, p.Crossed))
 		return
 	}

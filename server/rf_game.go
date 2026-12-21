@@ -253,7 +253,7 @@ func (g *RFGame) DeclareAction(seat int, kind RFActionKind, target int, rng *ran
 		}
 		actor.Chips -= RFCoupCost
 		g.Pending = &RFPending{Kind: kind, ActorSeat: seat, TargetSeat: target, BlockerSeat: -1}
-		g.emit("action", seat, fmt.Sprintf("%s님이 은화 %d개로 %s님에게 쿠데타를 선언했습니다 — 저지·도전 불가",
+		g.emit("action", seat, fmt.Sprintf("%s님이 은화 %d개로 %s님에게 쿠데타를 선언했습니다. 저지·도전 불가",
 			actor.Name, RFCoupCost, g.Players[target].Name))
 		g.enterLose(target, rfAfterNextTurn, rng)
 
@@ -349,7 +349,7 @@ func (g *RFGame) SubmitEmbezzle(seat int, rng *rand.Rand) error {
 	g.Pending = &RFPending{Kind: RFActEmbezzle, ActorSeat: seat, TargetSeat: -1,
 		ClaimRole: rfEmbezzleClaim, BlockerSeat: -1}
 	g.emit("action", seat, fmt.Sprintf(
-		"%s님이 횡령을 선언했습니다 — \"나는 공작이 아니다\"라며 피난처의 은화 %d개를 가져가려 합니다",
+		"%s님이 횡령을 선언했습니다. \"나는 공작이 아니다\"라며 피난처의 은화 %d개를 가져가려 합니다",
 		actor.Name, g.Treasury))
 	g.openChallengeWindow()
 	return nil
@@ -362,10 +362,10 @@ func (g *RFGame) openChallengeWindow() {
 	p.responders = g.respondersExcept(p.ActorSeat)
 	p.passed = map[int]bool{}
 	if p.Kind == RFActEmbezzle {
-		p.Message = fmt.Sprintf("%s님의 횡령(공작 부재 주장) — 도전하거나 통과하세요",
+		p.Message = fmt.Sprintf("%s님의 횡령(공작 부재 주장): 도전하거나 허용하세요",
 			g.Players[p.ActorSeat].Name)
 	} else {
-		p.Message = fmt.Sprintf("%s님의 %s(%s 주장) — 도전하거나 통과하세요",
+		p.Message = fmt.Sprintf("%s님의 %s(%s 주장): 도전하거나 허용하세요",
 			g.Players[p.ActorSeat].Name, rfActionName(p.Kind), rfRoleName(p.ClaimRole))
 	}
 	g.Phase = RFPhaseChallengeWindow
@@ -384,7 +384,7 @@ func (g *RFGame) openBlockWindow(rng *rand.Rand) {
 	p.passed = map[int]bool{}
 	switch p.Kind {
 	case RFActAid:
-		p.Message = fmt.Sprintf("%s님의 외부 원조 — 공작 주장으로 저지하거나 통과하세요",
+		p.Message = fmt.Sprintf("%s님의 외부 원조: 공작 주장으로 저지하거나 허용하세요",
 			g.Players[p.ActorSeat].Name)
 	case RFActAssassinate:
 		p.Message = fmt.Sprintf("%s님은 백작 부인 주장으로 저지할 수 있습니다", g.Players[p.TargetSeat].Name)
@@ -401,7 +401,7 @@ func (g *RFGame) openBlockChallengeWindow() {
 	p := g.Pending
 	p.responders = g.respondersExcept(p.BlockerSeat)
 	p.passed = map[int]bool{}
-	p.Message = fmt.Sprintf("%s님의 저지(%s 주장) — 도전하거나 통과하세요",
+	p.Message = fmt.Sprintf("%s님의 저지(%s 주장): 도전하거나 허용하세요",
 		g.Players[p.BlockerSeat].Name, rfRoleName(p.BlockRole))
 	g.Phase = RFPhaseChallengeWindow
 	g.StateSeq++
@@ -448,7 +448,7 @@ func (g *RFGame) passWindow(rng *rand.Rand) {
 	case RFPhaseChallengeWindow:
 		if g.blockChallenge() {
 			p := g.Pending
-			g.emit("block_success", p.BlockerSeat, fmt.Sprintf("%s님의 저지가 통과됐습니다 — %s 행동이 취소됩니다",
+			g.emit("block_success", p.BlockerSeat, fmt.Sprintf("%s님의 저지가 통과됐습니다. %s 행동이 취소됩니다",
 				g.Players[p.BlockerSeat].Name, rfActionName(p.Kind)))
 			g.nextTurn()
 			return
@@ -499,13 +499,13 @@ func (g *RFGame) challengeAction(seat int, rng *rand.Rand) {
 	if claimant.HasHidden(p.ClaimRole) {
 		g.proveClaim(claimant, p.ClaimRole, rng)
 		g.emit("challenge_fail", seat, fmt.Sprintf(
-			"도전 실패 — %s님이 실제 %s 카드를 공개하고 덱에서 새 카드를 받았습니다. %s님이 카드 1장을 잃습니다",
+			"도전 실패: %s님이 실제 %s 카드를 공개하고 덱에서 새 카드를 받았습니다. %s님이 카드 1장을 잃습니다",
 			claimant.Name, rfRoleName(p.ClaimRole), g.Players[seat].Name))
 		g.enterLose(seat, rfAfterProceed, rng)
 		return
 	}
 	g.emit("challenge_success", p.ActorSeat, fmt.Sprintf(
-		"도전 성공 — %s님에게 %s 카드가 없었습니다. %s 행동이 취소되고 카드 1장을 잃습니다",
+		"도전 성공: %s님에게 %s 카드가 없었습니다. %s 행동이 취소되고 카드 1장을 잃습니다",
 		claimant.Name, rfRoleName(p.ClaimRole), rfActionName(p.Kind)))
 	if p.Kind == RFActAssassinate {
 		claimant.Chips += RFAssassinCost // 거짓 암살은 취소 — 지불한 비용 반환
@@ -525,18 +525,18 @@ func (g *RFGame) challengeEmbezzle(seat int, rng *rand.Rand) {
 		g.Players[seat].Name, claimant.Name))
 
 	revealed := claimant.HiddenRoles()
-	g.emit("embezzle_proof", p.ActorSeat, fmt.Sprintf("%s님이 손패를 모두 공개했습니다 — [%s]",
+	g.emit("embezzle_proof", p.ActorSeat, fmt.Sprintf("%s님이 손패를 모두 공개했습니다. [%s]",
 		claimant.Name, rfRoleNames(revealed)))
 
 	if claimant.HasHidden(rfEmbezzleClaim) {
 		g.emit("challenge_success", p.ActorSeat, fmt.Sprintf(
-			"도전 성공 — %s님에게 공작이 있었습니다. 횡령이 취소되고 카드 1장을 잃습니다", claimant.Name))
+			"도전 성공: %s님에게 공작이 있었습니다. 횡령이 취소되고 카드 1장을 잃습니다", claimant.Name))
 		g.enterLose(p.ActorSeat, rfAfterNextTurn, rng)
 		return
 	}
 	g.redrawHand(claimant, rng)
 	g.emit("challenge_fail", seat, fmt.Sprintf(
-		"도전 실패 — %s님에게 공작이 없었습니다. 공개한 카드를 덱에 섞고 같은 장수를 다시 뽑았으며 %s님이 카드 1장을 잃습니다",
+		"도전 실패: %s님에게 공작이 없었습니다. 공개한 카드를 덱에 섞고 같은 장수를 다시 뽑았으며 %s님이 카드 1장을 잃습니다",
 		claimant.Name, g.Players[seat].Name))
 	g.enterLose(seat, rfAfterProceed, rng)
 }
@@ -550,13 +550,13 @@ func (g *RFGame) challengeBlock(seat int, rng *rand.Rand) {
 	if blocker.HasHidden(p.BlockRole) {
 		g.proveClaim(blocker, p.BlockRole, rng)
 		g.emit("challenge_fail", seat, fmt.Sprintf(
-			"도전 실패 — %s님이 실제 %s 카드를 공개했습니다. 저지가 성립해 %s 행동이 취소되고 %s님이 카드 1장을 잃습니다",
+			"도전 실패: %s님이 실제 %s 카드를 공개했습니다. 저지가 성립해 %s 행동이 취소되고 %s님이 카드 1장을 잃습니다",
 			blocker.Name, rfRoleName(p.BlockRole), rfActionName(p.Kind), g.Players[seat].Name))
 		g.enterLose(seat, rfAfterNextTurn, rng)
 		return
 	}
 	g.emit("challenge_success", p.BlockerSeat, fmt.Sprintf(
-		"도전 성공 — %s님에게 %s 카드가 없었습니다. 저지가 무효가 되고 카드 1장을 잃습니다",
+		"도전 성공: %s님에게 %s 카드가 없었습니다. 저지가 무효가 되고 카드 1장을 잃습니다",
 		blocker.Name, rfRoleName(p.BlockRole)))
 	g.enterLose(p.BlockerSeat, rfAfterResolve, rng)
 }
@@ -734,7 +734,7 @@ func (g *RFGame) resolveAction(rng *rand.Rand) {
 			g.nextTurn()
 			return
 		}
-		g.emit("resolve", p.ActorSeat, fmt.Sprintf("암살 성공 — %s님이 카드 1장을 잃습니다", target.Name))
+		g.emit("resolve", p.ActorSeat, fmt.Sprintf("암살 성공: %s님이 카드 1장을 잃습니다", target.Name))
 		g.enterLose(p.TargetSeat, rfAfterNextTurn, rng)
 
 	case RFActExchange:
@@ -842,7 +842,7 @@ func (g *RFGame) finishLastStanding(alive []*RFPlayer) {
 	if len(alive) == 1 {
 		seats = append(seats, alive[0].Seat)
 		names = append(names, alive[0].Name)
-		msg = fmt.Sprintf("%s님(%s)이 최후의 1인으로 승리했습니다!",
+		msg = fmt.Sprintf("%s님(%s)이 최후의 1인으로 승리했습니다",
 			alive[0].Name, rfFactionName(alive[0].Faction))
 	}
 	g.Result = &RFResult{Winner: "seat", WinnerSeats: seats, WinnerNames: names, Message: msg}
@@ -860,7 +860,7 @@ func (g *RFGame) finishFaction(faction RFFaction, alive []*RFPlayer) {
 		names = append(names, p.Name)
 	}
 	sort.Ints(seats)
-	msg := fmt.Sprintf("살아남은 %d명이 모두 %s입니다 — %s 진영 승리!",
+	msg := fmt.Sprintf("살아남은 %d명이 모두 %s입니다. %s 진영 승리",
 		len(alive), rfFactionName(faction), rfFactionName(faction))
 	g.Result = &RFResult{Winner: string(faction), WinnerSeats: seats, WinnerNames: names, Message: msg}
 	g.emit("faction_win", -1, msg)

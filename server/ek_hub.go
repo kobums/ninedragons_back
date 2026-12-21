@@ -400,7 +400,7 @@ func (h *EKHub) startGame(room *ekRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, EKEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님부터 (폭탄 고양이 %d장, 시작 손패 %d장)",
+		Message: fmt.Sprintf("게임 시작: %s님부터 (폭탄 고양이 %d장, 시작 손패 %d장)",
 			room.Game.Players[first].Name, n-1, EKStartHand+1)})
 	h.afterProgress(room)
 }
@@ -763,7 +763,7 @@ func (h *EKHub) buildEKState(room *ekRoom, viewerSeat int) EKGameStatePayload {
 		result = &EKResultView{
 			WinnerSeat: game.WinnerSeat,
 			WinnerName: name,
-			Message:    fmt.Sprintf("%s님이 최후의 1인으로 살아남았습니다!", name),
+			Message:    fmt.Sprintf("%s님이 최후의 1인으로 살아남았습니다", name),
 		}
 	}
 
@@ -836,7 +836,7 @@ func (h *EKHub) finishGame(room *ekRoom) {
 
 	h.broadcastEvent(room, EKEventPayload{Kind: "game_over", Seat: &winner,
 		Name:    winnerName,
-		Message: fmt.Sprintf("%s님이 최후의 1인으로 살아남았습니다!", winnerName)})
+		Message: fmt.Sprintf("%s님이 최후의 1인으로 살아남았습니다", winnerName)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다 (봇 러너는 ek_game_over 로 끝난다)
 	h.broadcastState(room)
 	h.broadcastToRoom(room, EKMessage{

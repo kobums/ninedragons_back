@@ -287,7 +287,7 @@ func (g *KGGame) beginRound(rng *rand.Rand) {
 	g.StateSeq++
 
 	g.emit("round_start", -1, fmt.Sprintf(
-		"%d라운드 — 각자 %d장씩 받았습니다. 0~%d 중 몇 트릭을 먹을지 비드하세요",
+		"%d라운드: 각자 %d장씩 받았습니다. 0~%d 중 몇 트릭을 먹을지 비드하세요",
 		g.Round, per, per))
 }
 
@@ -369,7 +369,7 @@ func (g *KGGame) revealBids() {
 	for _, p := range g.Players {
 		parts = append(parts, fmt.Sprintf("%s %d", p.Name, p.Bid))
 	}
-	g.emit("bids_revealed", -1, fmt.Sprintf("비드 공개 — %s. %s님부터 시작합니다",
+	g.emit("bids_revealed", -1, fmt.Sprintf("비드 공개: %s. %s님부터 시작합니다",
 		strings.Join(parts, " · "), g.Players[g.LeadSeat].Name))
 }
 
@@ -429,7 +429,7 @@ func (g *KGGame) playCard(seat, index int) {
 	if g.LeadSuit == KGSuitNone && card.Kind == KGKindNumber {
 		g.LeadSuit = card.Suit
 	}
-	g.emit("played", seat, fmt.Sprintf("%s님이 %s을(를) 냈습니다", p.Name, kgCardLabel(card)))
+	g.emit("played", seat, josaf("%s님이 %s을(를) 냈습니다", p.Name, kgCardLabel(card)))
 
 	if len(g.Trick) < len(g.Players) {
 		g.CurrentSeat = (seat + 1) % len(g.Players)
@@ -453,7 +453,7 @@ func (g *KGGame) resolveTrick() {
 	g.LastTrick = &KGLastTrick{WinnerSeat: winnerSeat,
 		Cards: append([]KGTrickPlay{}, g.Trick...)}
 
-	msg := fmt.Sprintf("%d트릭 — %s님이 %s(으)로 가져갔습니다",
+	msg := josaf("%d트릭: %s님이 %s(으)로 가져갔습니다",
 		g.TrickNo, winner.Name, kgCardLabel(g.Trick[idx].Card))
 	if bonus > 0 {
 		msg += fmt.Sprintf(" (보너스 +%d: %s)", bonus, strings.Join(notes, ", "))
@@ -548,7 +548,7 @@ func (g *KGGame) settleRound() {
 		parts = append(parts, fmt.Sprintf("%s %d/%d %+d", p.Name, p.Tricks, p.Bid, delta))
 	}
 
-	msg := fmt.Sprintf("%d라운드 정산 — %s", g.Round, strings.Join(parts, " · "))
+	msg := fmt.Sprintf("%d라운드 정산: %s", g.Round, strings.Join(parts, " · "))
 	g.RoundResult = &KGRoundResult{Rows: rows, Message: msg}
 	g.Phase = KGPhaseRoundEnd
 	g.CurrentSeat = -1
@@ -592,11 +592,11 @@ func (g *KGGame) finish() {
 	g.StateSeq++
 
 	if len(winners) > 1 {
-		g.emit("game_over", -1, fmt.Sprintf("게임 종료 — %s님이 %d점으로 공동 우승했습니다",
+		g.emit("game_over", -1, fmt.Sprintf("게임 종료: %s님이 %d점으로 공동 우승했습니다",
 			strings.Join(names, "·"), best))
 		return
 	}
-	g.emit("game_over", -1, fmt.Sprintf("게임 종료 — %s님이 %d점으로 우승했습니다",
+	g.emit("game_over", -1, fmt.Sprintf("게임 종료: %s님이 %d점으로 우승했습니다",
 		strings.Join(names, "·"), best))
 }
 

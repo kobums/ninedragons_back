@@ -420,7 +420,7 @@ func (h *KGHub) startGame(room *kgRoom) {
 
 	h.broadcastEvent(room, KGEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 총 %d라운드입니다. 라운드마다 라운드 수만큼 카드를 받아 몇 트릭을 먹을지 먼저 비드합니다",
+			"게임 시작: %d인전, 총 %d라운드입니다. 라운드마다 라운드 수만큼 카드를 받아 몇 트릭을 먹을지 먼저 비드합니다",
 			len(room.Game.Players), room.Game.MaxRound)})
 	h.afterProgress(room)
 }
@@ -749,10 +749,10 @@ func (h *KGHub) finishGame(room *kgRoom) {
 
 	winnerNames := game.WinnerNames()
 	best := game.BestScore()
-	message := fmt.Sprintf("게임 종료 — %s님이 %d점으로 우승했습니다", winnerNames, best)
+	message := fmt.Sprintf("게임 종료: %s님이 %d점으로 우승했습니다", winnerNames, best)
 	reason := "score"
 	if len(game.Winners) > 1 {
-		message = fmt.Sprintf("게임 종료 — %s님이 %d점으로 공동 우승했습니다", winnerNames, best)
+		message = fmt.Sprintf("게임 종료: %s님이 %d점으로 공동 우승했습니다", winnerNames, best)
 		reason = "tie"
 	}
 

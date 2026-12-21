@@ -179,7 +179,7 @@ const (
 
 // 판정 문구 — lastClaim.message 와 이벤트에 그대로 실린다
 const (
-	seClaimOKMsg    = "세트 성립!"
+	seClaimOKMsg    = "세트 성립"
 	seClaimWrongMsg = "세트가 아닙니다"
 	seClaimGoneMsg  = "이미 사라진 카드가 있습니다"
 )

@@ -195,7 +195,7 @@ func (g *SKGame) SubmitPlace(seat, index int) error {
 		return errors.New("이미 카드를 내려놓았습니다")
 	}
 	if len(p.Hand) == 0 {
-		return errors.New("손패가 없습니다 — 베팅을 선언하세요")
+		return errors.New("손패가 없습니다. 베팅을 선언하세요")
 	}
 	if index < 0 || index >= len(p.Hand) {
 		return errors.New("잘못된 카드입니다")
@@ -426,13 +426,13 @@ func (g *SKGame) resolveFail(skullOwner int, rng *rand.Rand) {
 		p.Hand = append(p.Hand[:i], p.Hand[i+1:]...)
 	}
 
-	msg := fmt.Sprintf("해골! %s님이 카드 1장을 잃었습니다", p.Name)
+	msg := fmt.Sprintf("해골. %s님이 카드 1장을 잃었습니다", p.Name)
 	if skullOwner == ch {
-		msg = fmt.Sprintf("자기 해골! %s님이 카드 1장을 잃었습니다", p.Name)
+		msg = fmt.Sprintf("자기 해골. %s님이 카드 1장을 잃었습니다", p.Name)
 	}
 	if len(p.Hand) == 0 {
 		p.Alive = false
-		msg += " — 탈락"
+		msg += "탈락"
 	}
 	g.RoundResult = &SKRoundResult{Kind: "fail", Seat: ch, Message: msg}
 	g.Phase = SKPhaseRoundEnd
@@ -463,7 +463,7 @@ func (g *SKGame) resolveSuccess() {
 	g.RoundResult = &SKRoundResult{
 		Kind: "success",
 		Seat: ch,
-		Message: fmt.Sprintf("성공! %s님이 장미 %d장을 모두 공개했습니다 — 1점 획득",
+		Message: fmt.Sprintf("성공. %s님이 장미 %d장을 모두 공개했습니다. 1점 획득",
 			p.Name, g.HighBid),
 	}
 	g.Phase = SKPhaseRoundEnd

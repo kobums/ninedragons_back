@@ -438,7 +438,7 @@ func (h *AVHub) beginTeamPick(room *avRoom) {
 	leader := game.LeaderSeat
 	h.broadcastEvent(room, AVEventPayload{Kind: "team_pick", Seat: &leader,
 		Name: game.Players[leader].Name,
-		Message: fmt.Sprintf("%d라운드 원정대 지명 — %s님이 대표입니다 (%d명)",
+		Message: fmt.Sprintf("%d라운드 원정대 지명: %s님이 대표입니다 (%d명)",
 			game.Round, game.Players[leader].Name, game.CurrentQuestSize())})
 	h.scheduleDeadline(room, avPickTimeout)
 	h.broadcastState(room)
@@ -530,7 +530,7 @@ func (h *AVHub) afterTeamProposed(room *avRoom) {
 		game.ID, game.Round, leader, game.Team)
 	h.broadcastEvent(room, AVEventPayload{Kind: "team_proposed", Seat: &leader,
 		Name:    game.Players[leader].Name,
-		Message: fmt.Sprintf("%s님이 원정대를 지명했습니다 — 찬반 투표를 시작합니다", game.Players[leader].Name)})
+		Message: fmt.Sprintf("%s님이 원정대를 지명했습니다. 찬반 투표를 시작합니다", game.Players[leader].Name)})
 	h.scheduleDeadline(room, avTeamVoteTimeout)
 	h.broadcastState(room)
 }
@@ -575,7 +575,7 @@ func (h *AVHub) resolveTeamVote(room *avRoom) {
 		log.Printf("[아발론][팀투표] game=%s | %d라운드 | 승인 (%d/%d 찬성)",
 			game.ID, game.Round, approves, len(game.Players))
 		h.broadcastEvent(room, AVEventPayload{Kind: "team_approved",
-			Message: fmt.Sprintf("원정대가 승인되었습니다 (찬성 %d표) — 원정 카드를 제출하세요", approves)})
+			Message: fmt.Sprintf("원정대가 승인되었습니다 (찬성 %d표). 원정 카드를 제출하세요", approves)})
 		h.scheduleDeadline(room, avQuestTimeout)
 		h.broadcastState(room)
 		return
@@ -586,7 +586,7 @@ func (h *AVHub) resolveTeamVote(room *avRoom) {
 		log.Printf("[아발론][팀투표] game=%s | %d라운드 | 부결 5연속 — 악의 세력 승",
 			game.ID, game.Round)
 		h.broadcastEvent(room, AVEventPayload{Kind: "team_rejected",
-			Message: "원정대가 5연속 부결되었습니다 — 악의 세력 승리"})
+			Message: "원정대가 5연속 부결되었습니다. 악의 세력 승리"})
 		h.finishGame(room)
 		return
 	}
@@ -594,7 +594,7 @@ func (h *AVHub) resolveTeamVote(room *avRoom) {
 	log.Printf("[아발론][팀투표] game=%s | %d라운드 | 부결 (연속 %d회, 찬성 %d/%d)",
 		game.ID, game.Round, game.RejectCount, approves, len(game.Players))
 	h.broadcastEvent(room, AVEventPayload{Kind: "team_rejected",
-		Message: fmt.Sprintf("원정대가 부결되었습니다 (연속 %d회) — 다음 대표가 지명합니다", game.RejectCount)})
+		Message: fmt.Sprintf("원정대가 부결되었습니다 (연속 %d회). 다음 대표가 지명합니다", game.RejectCount)})
 	h.beginTeamPick(room)
 }
 
@@ -631,10 +631,10 @@ func (h *AVHub) resolveQuest(room *avRoom) {
 
 	msg := fmt.Sprintf("%d라운드 원정 성공", round)
 	if result == "evil" {
-		msg = fmt.Sprintf("%d라운드 원정 실패 — 실패 %d장", round, fails)
+		msg = fmt.Sprintf("%d라운드 원정 실패: 실패 %d장", round, fails)
 	} else if fails > 0 {
 		// 7인+ 4라운드: 실패 1장은 성공 (2장 필요 규칙)
-		msg = fmt.Sprintf("%d라운드 원정 성공 — 실패 %d장 (2장 미만)", round, fails)
+		msg = fmt.Sprintf("%d라운드 원정 성공: 실패 %d장 (2장 미만)", round, fails)
 	}
 	log.Printf("[아발론][원정] game=%s | %d라운드 | %s (실패 %d장/%d명)",
 		game.ID, round, avSideLabel(result), fails, game.LastQuest.Size)
@@ -645,7 +645,7 @@ func (h *AVHub) resolveQuest(room *avRoom) {
 		h.finishGame(room)
 	case AVPhaseAssassin:
 		h.broadcastEvent(room, AVEventPayload{Kind: "assassin_begin",
-			Message: "선의 세력이 원정 3승 — 암살자가 멀린을 지목합니다"})
+			Message: "선의 세력이 원정 3승: 암살자가 멀린을 지목합니다"})
 		h.scheduleDeadline(room, avAssassinTimeout)
 		h.broadcastState(room)
 	default:

@@ -368,7 +368,7 @@ func (g *SBGame) Start(rng *rand.Rand) error {
 	g.Phase = SBPhasePlaying
 	g.StateSeq++
 	g.emit("game_started", g.CurrentSeat, fmt.Sprintf(
-		"갱도에 내려갑니다 — 각자 %d장씩 받았습니다. %s님부터 시작합니다",
+		"갱도에 내려갑니다. 각자 %d장씩 받았습니다. %s님부터 시작합니다",
 		per, g.Players[g.CurrentSeat].Name))
 	return nil
 }
@@ -447,7 +447,7 @@ func (g *SBGame) endTurn() {
 		}
 	}
 	g.finishWith(string(SBRoleSaboteur), "exhausted",
-		"카드가 모두 떨어졌습니다 — 금맥에 닿지 못해 방해꾼의 승리입니다")
+		"카드가 모두 떨어졌습니다. 금맥에 닿지 못해 방해꾼의 승리입니다")
 }
 
 // ==================== 길 타일 배치 ====================
@@ -511,13 +511,13 @@ func (g *SBGame) revealTouchedGoals() {
 
 		if cell.Gold {
 			g.emit("goal_revealed", -1, fmt.Sprintf(
-				"(%d,%d) 목적지 카드가 열렸습니다 — 금덩이입니다!", gc[0], gc[1]))
+				"(%d,%d) 목적지 카드가 열렸습니다. 금덩이입니다", gc[0], gc[1]))
 			g.finishWith(string(SBRoleMiner), "gold", fmt.Sprintf(
-				"(%d,%d)의 금맥에 길이 닿았습니다 — 광부의 승리입니다", gc[0], gc[1]))
+				"(%d,%d)의 금맥에 길이 닿았습니다. 광부의 승리입니다", gc[0], gc[1]))
 			return
 		}
 		g.emit("goal_revealed", -1, fmt.Sprintf(
-			"(%d,%d) 목적지 카드가 열렸습니다 — 돌덩이입니다", gc[0], gc[1]))
+			"(%d,%d) 목적지 카드가 열렸습니다. 돌덩이입니다", gc[0], gc[1]))
 	}
 }
 
@@ -619,10 +619,10 @@ func (g *SBGame) playBreak(p *SBPlayer, card SBCard, req SBActionPayload) error 
 	}
 	target := g.Players[req.TargetSeat]
 	if !target.Tools.get(tool) {
-		return fmt.Errorf("%s님의 %s은(는) 이미 망가져 있습니다", target.Name, sbToolLabel(tool))
+		return fmt.Errorf("%s", josaf("%s님의 %s은(는) 이미 망가져 있습니다", target.Name, sbToolLabel(tool)))
 	}
 	target.Tools.set(tool, false)
-	g.note(p.Seat, "break", fmt.Sprintf("%s님이 %s님의 %s을(를) 망가뜨렸습니다",
+	g.note(p.Seat, "break", josaf("%s님이 %s님의 %s을(를) 망가뜨렸습니다",
 		p.Name, target.Name, sbToolLabel(tool)))
 	return nil
 }
@@ -638,10 +638,10 @@ func (g *SBGame) playRepair(p *SBPlayer, card SBCard, req SBActionPayload) error
 	}
 	target := g.Players[req.TargetSeat]
 	if target.Tools.get(tool) {
-		return fmt.Errorf("%s님의 %s은(는) 멀쩡합니다", target.Name, sbToolLabel(tool))
+		return fmt.Errorf("%s", josaf("%s님의 %s은(는) 멀쩡합니다", target.Name, sbToolLabel(tool)))
 	}
 	target.Tools.set(tool, true)
-	g.note(p.Seat, "repair", fmt.Sprintf("%s님이 %s님의 %s을(를) 고쳤습니다",
+	g.note(p.Seat, "repair", josaf("%s님이 %s님의 %s을(를) 고쳤습니다",
 		p.Name, target.Name, sbToolLabel(tool)))
 	return nil
 }

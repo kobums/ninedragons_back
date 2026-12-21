@@ -418,7 +418,7 @@ func (h *CNHub) startGame(room *cnRoom) {
 	}
 
 	h.broadcastEvent(room, CNEventPayload{Kind: "game_started",
-		Message: fmt.Sprintf("게임 시작 — %s 선공 (9단어 대 8단어)", cnTeamName(CNTeamRed))})
+		Message: fmt.Sprintf("게임 시작: %s 선공 (9단어 대 8단어)", cnTeamName(CNTeamRed))})
 	h.broadcastState(room)
 }
 
@@ -512,7 +512,7 @@ func (h *CNHub) applyClue(room *cnRoom, client *CNClient, word string, count int
 		game.ID, seat, displayName(client.Name), cnTeamName(game.CurrentTeam), clue.Word, clue.Count)
 
 	h.broadcastEvent(room, CNEventPayload{Kind: "clue", Seat: &seat, Name: client.Name,
-		Message: fmt.Sprintf("%s 힌트 — %s %d (선택 %d회)",
+		Message: fmt.Sprintf("%s 힌트: %s %d (선택 %d회)",
 			cnTeamName(game.CurrentTeam), clue.Word, clue.Count, clue.Remaining)})
 	h.broadcastState(room)
 }
@@ -542,19 +542,19 @@ func (h *CNHub) handlePick(client *CNClient, msg CNMessage) {
 	message := ""
 	switch {
 	case res.Color == CNColorAssassin:
-		message = fmt.Sprintf("%s님이 %q을(를) 선택 — 암살자! %s 즉시 패배",
+		message = josaf("%s님이 %q을(를) 선택: 암살자. %s 즉시 패배",
 			client.Name, res.Word, cnTeamName(pickerTeam))
 	case res.Correct && !res.TurnEnded && !res.GameOver:
-		message = fmt.Sprintf("%s님이 %q을(를) 선택 — %s 정답! 계속 선택할 수 있습니다",
+		message = josaf("%s님이 %q을(를) 선택: %s 정답. 계속 선택할 수 있습니다",
 			client.Name, res.Word, cnTeamName(pickerTeam))
 	case res.Correct:
-		message = fmt.Sprintf("%s님이 %q을(를) 선택 — %s 정답!",
+		message = josaf("%s님이 %q을(를) 선택: %s 정답",
 			client.Name, res.Word, cnTeamName(pickerTeam))
 	case res.Color == CNColorNeutral:
-		message = fmt.Sprintf("%s님이 %q을(를) 선택 — 행인, 턴 종료",
+		message = josaf("%s님이 %q을(를) 선택: 행인, 턴 종료",
 			client.Name, res.Word)
 	default: // 상대 팀 단어
-		message = fmt.Sprintf("%s님이 %q을(를) 선택 — %s입니다, 턴 종료",
+		message = josaf("%s님이 %q을(를) 선택: %s입니다, 턴 종료",
 			client.Name, res.Word, cnColorName(res.Color))
 	}
 	h.broadcastEvent(room, CNEventPayload{Kind: "pick", Seat: &seat, Name: client.Name, Message: message})
@@ -586,7 +586,7 @@ func (h *CNHub) handleEndTurn(client *CNClient) {
 	log.Printf("[코드네임][그만] game=%s | seat%d=%s 턴 종료 선언",
 		game.ID, seat, displayName(client.Name))
 	h.broadcastEvent(room, CNEventPayload{Kind: "turn_end", Seat: &seat, Name: client.Name,
-		Message: fmt.Sprintf("%s님이 턴을 넘겼습니다 — %s 힌트 차례입니다",
+		Message: fmt.Sprintf("%s님이 턴을 넘겼습니다. %s 힌트 차례입니다",
 			client.Name, cnTeamName(game.CurrentTeam))})
 	h.broadcastState(room)
 }
@@ -654,7 +654,7 @@ func (h *CNHub) handleAfkFired(sig cnAfkSignal) {
 		log.Printf("[코드네임][자동진행] game=%s | %s 요원 무응답 — 턴 종료 처리",
 			game.ID, cnTeamName(team))
 		h.broadcastEvent(room, CNEventPayload{Kind: "afk",
-			Message: fmt.Sprintf("%s 팀원들이 오래 응답하지 않아 턴을 넘깁니다 — %s 힌트 차례입니다",
+			Message: fmt.Sprintf("%s 팀원들이 오래 응답하지 않아 턴을 넘깁니다. %s 힌트 차례입니다",
 				cnTeamName(team), cnTeamName(game.CurrentTeam))})
 		h.broadcastState(room)
 	}
@@ -792,10 +792,10 @@ func (h *CNHub) finishGame(room *cnRoom) {
 		}
 	}
 	reason := "words"
-	overMessage := fmt.Sprintf("%s이 모든 팀 단어를 찾아 승리했습니다!", cnTeamName(game.Winner))
+	overMessage := fmt.Sprintf("%s이 모든 팀 단어를 찾아 승리했습니다", cnTeamName(game.Winner))
 	if game.LoseReason == "assassin" {
 		reason = "assassin"
-		overMessage = fmt.Sprintf("%s이 암살자를 피해 승리했습니다! (%s 암살자 선택)",
+		overMessage = fmt.Sprintf("%s이 암살자를 피해 승리했습니다 (%s 암살자 선택)",
 			cnTeamName(game.Winner), cnTeamName(cnOtherTeam(game.Winner)))
 	}
 

@@ -179,7 +179,7 @@ func (g *CPGame) DeclareAction(seat int, kind CPActionKind, target int, rng *ran
 		}
 		actor.Chips -= CPCoupCost
 		g.Pending = &CPPending{Kind: kind, ActorSeat: seat, TargetSeat: target, BlockerSeat: -1}
-		g.emit("action", seat, fmt.Sprintf("%s님이 은화 %d개로 %s님에게 쿠데타를 선언했습니다 — 저지·도전 불가",
+		g.emit("action", seat, fmt.Sprintf("%s님이 은화 %d개로 %s님에게 쿠데타를 선언했습니다. 저지·도전 불가",
 			actor.Name, CPCoupCost, g.Players[target].Name))
 		g.enterLose(target, cpAfterNextTurn, rng)
 
@@ -222,7 +222,7 @@ func (g *CPGame) openChallengeWindow() {
 	p := g.Pending
 	p.responders = g.respondersExcept(p.ActorSeat)
 	p.allowed = map[int]bool{}
-	p.Message = fmt.Sprintf("%s님의 %s(%s 주장) — 도전하거나 허용하세요",
+	p.Message = fmt.Sprintf("%s님의 %s(%s 주장): 도전하거나 허용하세요",
 		g.Players[p.ActorSeat].Name, cpActionName(p.Kind), cpRoleName(p.ClaimRole))
 	g.Phase = CPPhaseChallengeWindow
 	g.StateSeq++
@@ -240,7 +240,7 @@ func (g *CPGame) openBlockWindow(rng *rand.Rand) {
 	p.allowed = map[int]bool{}
 	switch p.Kind {
 	case CPActAid:
-		p.Message = fmt.Sprintf("%s님의 외부 원조 — 공작 주장으로 저지하거나 허용하세요",
+		p.Message = fmt.Sprintf("%s님의 외부 원조: 공작 주장으로 저지하거나 허용하세요",
 			g.Players[p.ActorSeat].Name)
 	case CPActAssassinate:
 		p.Message = fmt.Sprintf("%s님은 백작 부인 주장으로 저지할 수 있습니다", g.Players[p.TargetSeat].Name)
@@ -255,7 +255,7 @@ func (g *CPGame) openBlockChallengeWindow() {
 	p := g.Pending
 	p.responders = g.respondersExcept(p.BlockerSeat)
 	p.allowed = map[int]bool{}
-	p.Message = fmt.Sprintf("%s님의 저지(%s 주장) — 도전하거나 허용하세요",
+	p.Message = fmt.Sprintf("%s님의 저지(%s 주장): 도전하거나 허용하세요",
 		g.Players[p.BlockerSeat].Name, cpRoleName(p.BlockRole))
 	g.Phase = CPPhaseBlockChallengeWindow
 	g.StateSeq++
@@ -301,7 +301,7 @@ func (g *CPGame) passWindow(rng *rand.Rand) {
 		g.resolveAction(rng) // 아무도 차단하지 않았다
 	case CPPhaseBlockChallengeWindow:
 		p := g.Pending
-		g.emit("block_success", p.BlockerSeat, fmt.Sprintf("%s님의 저지가 통과됐습니다 — %s 행동이 취소됩니다",
+		g.emit("block_success", p.BlockerSeat, fmt.Sprintf("%s님의 저지가 통과됐습니다. %s 행동이 취소됩니다",
 			g.Players[p.BlockerSeat].Name, cpActionName(p.Kind)))
 		g.nextTurn()
 	}
@@ -339,13 +339,13 @@ func (g *CPGame) SubmitChallenge(seat int, rng *rand.Rand) {
 		if claimant.HasHidden(p.ClaimRole) {
 			g.proveClaim(claimant, p.ClaimRole, rng)
 			g.emit("challenge_fail", seat, fmt.Sprintf(
-				"도전 실패 — %s님이 실제 %s 카드를 공개하고 덱에서 새 카드를 받았습니다. %s님이 카드 1장을 잃습니다",
+				"도전 실패: %s님이 실제 %s 카드를 공개하고 덱에서 새 카드를 받았습니다. %s님이 카드 1장을 잃습니다",
 				claimant.Name, cpRoleName(p.ClaimRole), g.Players[seat].Name))
 			g.enterLose(seat, cpAfterProceed, rng)
 			return
 		}
 		g.emit("challenge_success", p.ActorSeat, fmt.Sprintf(
-			"도전 성공 — %s님에게 %s 카드가 없었습니다. %s 행동이 취소되고 카드 1장을 잃습니다",
+			"도전 성공: %s님에게 %s 카드가 없었습니다. %s 행동이 취소되고 카드 1장을 잃습니다",
 			claimant.Name, cpRoleName(p.ClaimRole), cpActionName(p.Kind)))
 		if p.Kind == CPActAssassinate {
 			claimant.Chips += CPAssassinCost // 거짓 암살은 취소 — 지불한 비용 반환
@@ -362,13 +362,13 @@ func (g *CPGame) SubmitChallenge(seat int, rng *rand.Rand) {
 		if blocker.HasHidden(p.BlockRole) {
 			g.proveClaim(blocker, p.BlockRole, rng)
 			g.emit("challenge_fail", seat, fmt.Sprintf(
-				"도전 실패 — %s님이 실제 %s 카드를 공개했습니다. 저지가 성립해 %s 행동이 취소되고 %s님이 카드 1장을 잃습니다",
+				"도전 실패: %s님이 실제 %s 카드를 공개했습니다. 저지가 성립해 %s 행동이 취소되고 %s님이 카드 1장을 잃습니다",
 				blocker.Name, cpRoleName(p.BlockRole), cpActionName(p.Kind), g.Players[seat].Name))
 			g.enterLose(seat, cpAfterNextTurn, rng)
 			return
 		}
 		g.emit("challenge_success", p.BlockerSeat, fmt.Sprintf(
-			"도전 성공 — %s님에게 %s 카드가 없었습니다. 저지가 무효가 되고 카드 1장을 잃습니다",
+			"도전 성공: %s님에게 %s 카드가 없었습니다. 저지가 무효가 되고 카드 1장을 잃습니다",
 			blocker.Name, cpRoleName(p.BlockRole)))
 		g.enterLose(p.BlockerSeat, cpAfterResolve, rng)
 	}
@@ -525,7 +525,7 @@ func (g *CPGame) resolveAction(rng *rand.Rand) {
 			g.nextTurn()
 			return
 		}
-		g.emit("resolve", p.ActorSeat, fmt.Sprintf("암살 성공 — %s님이 카드 1장을 잃습니다", target.Name))
+		g.emit("resolve", p.ActorSeat, fmt.Sprintf("암살 성공: %s님이 카드 1장을 잃습니다", target.Name))
 		g.enterLose(p.TargetSeat, cpAfterNextTurn, rng)
 
 	case CPActExchange:

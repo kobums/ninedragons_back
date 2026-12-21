@@ -439,7 +439,7 @@ func (h *RRHub) startGame(room *rrRoom) {
 
 	h.broadcastEvent(room, RREventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 차례가 없습니다. 답을 찾으면 이동 횟수를 외치세요 (첫 외침 뒤 %.0f초 카운트다운)",
+			"게임 시작: %d인전, 차례가 없습니다. 답을 찾으면 이동 횟수를 외치세요 (첫 외침 뒤 %.0f초 카운트다운)",
 			len(room.Game.Players), h.bidWindow.Seconds())})
 
 	h.scheduleGameCap(room)
@@ -840,7 +840,7 @@ func (h *RRHub) finishGame(room *rrRoom) {
 	}
 
 	h.broadcastEvent(room, RREventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s", result.Message)})
+		Message: fmt.Sprintf("게임 종료: %s", result.Message)})
 	// 최종 점수가 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 rr_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

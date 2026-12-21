@@ -335,7 +335,7 @@ func (g *YTGame) Roll(seat int, rng *rand.Rand, hold []bool) error {
 		return errors.New("당신의 차례가 아닙니다")
 	}
 	if g.RollsLeft <= 0 {
-		return errors.New("남은 굴림이 없습니다 — 점수를 기록해 주세요")
+		return errors.New("남은 굴림이 없습니다. 점수를 기록해 주세요")
 	}
 	if g.RollsLeft == YTMaxRolls {
 		// 턴의 첫 굴림 — 홀드할 대상이 없으므로 전부 굴린다
