@@ -645,9 +645,9 @@ func (h *MTHub) buildMTState(room *mtRoom, viewerSeat int) MTGameStatePayload {
 		// (nil 슬라이스는 JSON null — append 로 빈 배열 보장)
 		YourHand:   append([]string{}, game.Hands[viewerSeat]...),
 		Spectators: len(room.Spectators),
-		Bidding:  MTBiddingView{Turn: game.BidTurn, Best: best},
-		Contract: contract,
-		YourKitty: yourKitty,
+		Bidding:    MTBiddingView{Turn: game.BidTurn, Best: best},
+		Contract:   contract,
+		YourKitty:  yourKitty,
 		Friend: MTFriendView{
 			Type:     game.FriendType,
 			Card:     friendCard,
@@ -809,6 +809,12 @@ func (h *MTHub) handleRejoin(client *MTClient, msg MTMessage) {
 	payloadBytes, _ := json.Marshal(msg.Payload)
 	var payload MTRejoinPayload
 	json.Unmarshal(payloadBytes, &payload)
+
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
 
 	old := h.sessions[payload.SessionID]
 	if old == nil || old.Bot {
