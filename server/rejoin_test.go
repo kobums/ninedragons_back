@@ -220,6 +220,12 @@ var rejoinHubs = []rejoinHub{
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeOCWs(h, w, r) }
 	}, string(OCMsgJoinGame), string(OCMsgRejoin), string(OCMsgGameState), false},
+	{"nb", func(grace time.Duration) http.HandlerFunc {
+		h := NewNBHub()
+		h.grace = grace
+		go h.Run()
+		return func(w http.ResponseWriter, r *http.Request) { ServeNBWs(h, w, r) }
+	}, string(NBMsgJoinGame), string(NBMsgRejoinGame), string(NBMsgGameState), true},
 	{"om", func(grace time.Duration) http.HandlerFunc {
 		h := NewOMHub()
 		h.grace = grace
@@ -483,10 +489,6 @@ func TestJoinAgainAfterOpponentForfeit(t *testing.T) {
 func rejoinAfterOverVsBot[M any](t *testing.T, url string, read func(M) (string, interface{}), decide func(M) *M,
 	join M, rejoin func(session string) M, joinedType, stateType, overType string) {
 	t.Helper()
-	old := rematchWindow
-	rematchWindow = 30 * time.Second
-	defer func() { rematchWindow = old }()
-
 	is := func(want string) func(M) bool {
 		return func(m M) bool { typ, _ := read(m); return typ == want }
 	}
@@ -653,10 +655,6 @@ func TestRejoinAfterOverQD(t *testing.T) {
 // 쇼텐토텐과 지킬 앤 하이드는 봇 두뇌가 메시지 단위가 아니라 사람전 드라이버로 완주한다
 
 func TestRejoinAfterOverST(t *testing.T) {
-	old := rematchWindow
-	rematchWindow = 30 * time.Second
-	defer func() { rematchWindow = old }()
-
 	_, url, cleanup := newSTTestServer(t, defaultDisconnectGrace)
 	defer cleanup()
 	clients, sessions, states := startSTGameWithMode(t, url, "")
@@ -678,10 +676,6 @@ func TestRejoinAfterOverST(t *testing.T) {
 }
 
 func TestRejoinAfterOverJH(t *testing.T) {
-	old := rematchWindow
-	rematchWindow = 30 * time.Second
-	defer func() { rematchWindow = old }()
-
 	_, url, cleanup := newJHTestServer(t, defaultDisconnectGrace)
 	defer cleanup()
 	clients, sessions, states := startJHGame(t, url)
