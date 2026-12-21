@@ -574,8 +574,20 @@ func (h *CSHub) handleRejoin(client *CSClient, msg CSMessage) {
 	}
 
 	room := h.rooms[old.GameID]
-	if room == nil || !room.Game.Ready {
+	if room == nil {
 		h.drop(payload.SessionID)
+		h.sendToClient(client, CSMessage{Type: CSMsgSessionExpired})
+		return
+	}
+	if !room.Game.Ready {
+		// 상대를 기다리던 방: 옛 연결을 끊긴 것으로 처리해 방을 정리하고, 새 연결은 처음부터 다시 입장시킨다.
+		// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+		h.handleDisconnect(old)
+		old.SessionID = ""
+		old.GameID = ""
+		if old.Connected {
+			old.Conn.Close()
+		}
 		h.sendToClient(client, CSMessage{Type: CSMsgSessionExpired})
 		return
 	}
