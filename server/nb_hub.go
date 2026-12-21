@@ -255,6 +255,10 @@ func (h *NBHub) roomOf(client *NBClient) *nbRoom {
 	if room == nil || !room.Game.Ready {
 		return nil
 	}
+	// 그 자리에 지금 앉아 있는 연결만 행동할 수 있다
+	if room.Clients[client.Side] != client {
+		return nil
+	}
 	return room
 }
 
@@ -463,6 +467,9 @@ func (h *NBHub) handleRematch(client *NBClient) {
 	if room == nil || room.Game.Phase != NBPhaseGameOver || room.CleanupTimer == nil {
 		return
 	}
+	if room.Clients[client.Side] != client {
+		return
+	}
 	if room.Rematch == nil {
 		room.Rematch = map[NBSide]bool{}
 	}
@@ -496,7 +503,7 @@ func (h *NBHub) restartRematch(room *nbRoom) {
 		if c.Bot {
 			hadBot = true
 			h.drop(c.SessionID)
-		} else {
+		} else if c.GameID == room.Game.ID {
 			humans = append(humans, c)
 		}
 	}
@@ -536,7 +543,7 @@ func (h *NBHub) handleRoomExpired(gameID string) {
 		return
 	}
 	for _, c := range room.Clients {
-		if c == nil {
+		if c == nil || c.GameID != gameID {
 			continue
 		}
 		if !c.Bot {
@@ -630,6 +637,8 @@ func (h *NBHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리 (결과 화면은 프론트가 유지)
 		h.sendToClient(opponent, NBMessage{Type: NBMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -646,6 +655,12 @@ func (h *NBHub) handleRejoin(client *NBClient, msg NBMessage) {
 	var payload NBRejoinGamePayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
+
 	old := h.sessions[payload.SessionID]
 	if old == nil {
 		h.sendToClient(client, NBMessage{Type: NBMsgSessionExpired})
@@ -653,8 +668,15 @@ func (h *NBHub) handleRejoin(client *NBClient, msg NBMessage) {
 	}
 
 	room := h.rooms[old.GameID]
-	if room == nil || !room.Game.Ready {
+	if room == nil {
 		h.drop(payload.SessionID)
+		h.sendToClient(client, NBMessage{Type: NBMsgSessionExpired})
+		return
+	}
+	if !room.Game.Ready {
+		// 상대를 기다리던 방: 옛 연결과 방을 함께 정리하고 새 연결은 처음부터 다시 입장시킨다.
+		// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+		h.closeWaitingRoom(room, old)
 		h.sendToClient(client, NBMessage{Type: NBMsgSessionExpired})
 		return
 	}
@@ -687,6 +709,25 @@ func (h *NBHub) handleRejoin(client *NBClient, msg NBMessage) {
 		Type:    NBMsgGameState,
 		Payload: h.buildNBState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == NBPhaseGameOver {
+		h.sendToClient(client, NBMessage{Type: NBMsgGameOver, Payload: nbGameOverPayload(room.Game)})
+	}
+}
+
+// closeWaitingRoom 상대를 기다리던 방을 없앤다. 앉아 있던 연결은 신원을 비우고 끊는다.
+func (h *NBHub) closeWaitingRoom(room *nbRoom, seated *NBClient) {
+	delete(h.rooms, room.Game.ID)
+	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
+		h.waitingRoom = nil
+		lobbySetWaiting("numberbaseball", false)
+	}
+	h.drop(seated.SessionID)
+	seated.SessionID = ""
+	seated.GameID = ""
+	if seated.Connected {
+		seated.Conn.Close()
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

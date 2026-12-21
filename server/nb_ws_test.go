@@ -580,3 +580,156 @@ func TestNBVsBotCompletes(t *testing.T) {
 		t.Fatalf("봇전 재대결 game_over 이상: %v", over)
 	}
 }
+
+// nbFinishedGame 선공이 1라운드에 맞혀 끝난 판 (재대결 창이 열린 상태)
+func nbFinishedGame(t *testing.T, url string) *nbTestGame {
+	t.Helper()
+	g := startNBGame(t, url)
+	g.setSecrets(t, "123", "456")
+	g.first.guess(t, "456")
+	g.bothStates(t)
+	g.second.guess(t, "789")
+	g.first.waitFor(t, NBMsgGameOver)
+	g.second.waitFor(t, NBMsgGameOver)
+	return g
+}
+
+// 이미 다른 판에 앉아 있는 연결이 보낸 재접속 요청은 무시된다.
+// 받아 주면 그 연결이 두 방에 걸치고, 옛 방의 재대결이 자리를 다시 배정한 뒤에는
+// 상대 자리로 행동하거나 상대의 비밀 숫자가 실린 스냅샷을 받게 된다.
+func TestNBRejoinFromSeatedConnectionIgnored(t *testing.T) {
+	old := rematchWindow
+	rematchWindow = 30 * time.Second
+	defer func() { rematchWindow = old }()
+
+	// 재대결의 자리 배정이 map 순회 순서를 타므로 여러 번 돌려 양쪽 배정을 모두 지난다
+	for attempt := 0; attempt < 8; attempt++ {
+		func() {
+			_, url, cleanup := newNBTestServer(t, defaultDisconnectGrace)
+			defer cleanup()
+
+			side := nbFinishedGame(t, url)
+			defer side.close()
+
+			g := startNBGame(t, url)
+			defer g.close()
+			const victimSecret = "905"
+			g.first.setSecret(t, victimSecret)
+			g.bothStates(t)
+
+			// 끝난 판의 연결이 진행 중인 판의 후공 세션으로 재접속을 시도한다
+			side.first.send(t, NBMessage{Type: NBMsgRejoinGame, Payload: NBRejoinGamePayload{SessionID: g.secondSession}})
+
+			// 끝난 판의 재대결이 성사될 때까지, 그 연결에는 진행 중인 판의 메시지가 오지 않는다
+			side.first.send(t, NBMessage{Type: NBMsgRematch})
+			side.second.waitFor(t, NBMsgRematchOffer)
+			side.second.send(t, NBMessage{Type: NBMsgRematch})
+			side.first.waitWhere(t, "끝난 판의 재입장 확인", func(m NBMessage) bool {
+				p, _ := m.Payload.(map[string]interface{})
+				if p["gameId"] == g.gameID {
+					t.Fatalf("다른 판에 앉은 연결이 진행 중인 판의 %s 를 받았다", m.Type)
+				}
+				return m.Type == NBMsgPlayerJoined && p["gameId"] == side.gameID
+			})
+
+			// 그 연결이 비밀 숫자를 정해도 진행 중인 판에는 닿지 않는다
+			side.first.setSecret(t, "321")
+			side.first.waitWhere(t, "끝난 판의 새 스냅샷", func(m NBMessage) bool {
+				p, _ := m.Payload.(map[string]interface{})
+				if p["gameId"] == g.gameID {
+					t.Fatalf("다른 판에 앉은 연결이 진행 중인 판의 %s 를 받았다", m.Type)
+				}
+				return m.Type == NBMsgGameState && p["youReady"] == true
+			})
+			ids := append(g.ids(), side.ids()...)
+			side.first.assertNoSecret(t, "다른 판에 앉은 연결", victimSecret, ids...)
+
+			// 진행 중인 판의 후공 자리는 원래 연결이 그대로 갖고 있다
+			g.second.setSecret(t, "384")
+			state := nbPayloadMap(t, g.second.waitWhere(t, "후공의 play 스냅샷", func(m NBMessage) bool {
+				p, _ := m.Payload.(map[string]interface{})
+				return m.Type == NBMsgGameState && p["youReady"] == true
+			}))
+			if state["yourSide"] != string(NBSecond) || state["yourSecret"] != "384" {
+				t.Fatalf("후공 스냅샷 = side %v secret %v, want second 384", state["yourSide"], state["yourSecret"])
+			}
+			firstState := nbPayloadMap(t, g.first.waitWhere(t, "선공의 play 스냅샷", func(m NBMessage) bool {
+				p, _ := m.Payload.(map[string]interface{})
+				return m.Type == NBMsgGameState && p["opponentReady"] == true
+			}))
+			if firstState["yourSecret"] != victimSecret {
+				t.Fatalf("선공의 비밀 숫자가 바뀌었다: %v", firstState["yourSecret"])
+			}
+
+			// 후공 세션으로 새 연결이 재접속하면 후공 자리의 스냅샷만 받는다
+			rejoined := nbDial(t, url)
+			defer rejoined.conn.Close()
+			rejoined.send(t, NBMessage{Type: NBMsgRejoinGame, Payload: NBRejoinGamePayload{SessionID: g.secondSession}})
+			state = nbPayloadMap(t, rejoined.waitFor(t, NBMsgGameState))
+			if state["yourSide"] != string(NBSecond) || state["yourSecret"] != "384" {
+				t.Fatalf("재접속 스냅샷 = side %v secret %v, want second 384", state["yourSide"], state["yourSecret"])
+			}
+			rejoined.assertNoSecret(t, "재접속한 후공", victimSecret, ids...)
+		}()
+	}
+}
+
+// 상대를 기다리던 사람의 세션으로 새 연결이 재접속하면 대기방을 통째로 정리한다.
+// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+func TestNBRejoinWhileWaitingClosesRoom(t *testing.T) {
+	_, url, cleanup := newNBTestServer(t, defaultDisconnectGrace)
+	defer cleanup()
+
+	waiting := nbDial(t, url)
+	defer waiting.conn.Close()
+	waiting.send(t, NBMessage{Type: NBMsgJoinGame, Payload: NBJoinGamePayload{PlayerName: "보리"}})
+	joined := nbPayloadMap(t, waiting.waitFor(t, NBMsgPlayerJoined))
+	oldGame := joined["gameId"]
+	waiting.waitFor(t, NBMsgWaitingPlayer)
+
+	// 망이 바뀌어 새 연결이 같은 세션으로 돌아온 상황
+	back := nbDial(t, url)
+	defer back.conn.Close()
+	back.send(t, NBMessage{Type: NBMsgRejoinGame, Payload: NBRejoinGamePayload{SessionID: joined["sessionId"].(string)}})
+	back.waitFor(t, NBMsgSessionExpired)
+
+	// 다시 입장하면 새 대기방의 선공이 된다
+	back.send(t, NBMessage{Type: NBMsgJoinGame, Payload: NBJoinGamePayload{PlayerName: "보리"}})
+	joined = nbPayloadMap(t, back.waitFor(t, NBMsgPlayerJoined))
+	if joined["yourSide"] != string(NBFirst) || joined["gameId"] == oldGame {
+		t.Fatalf("다시 입장한 결과 = side %v, 옛 방 재사용 %v", joined["yourSide"], joined["gameId"] == oldGame)
+	}
+	back.waitFor(t, NBMsgWaitingPlayer)
+
+	// 다음 입장자는 살아 있는 상대와 짝지어진다
+	next := nbDial(t, url)
+	defer next.conn.Close()
+	next.send(t, NBMessage{Type: NBMsgJoinGame, Payload: NBJoinGamePayload{PlayerName: "콩이"}})
+	state := nbPayloadMap(t, next.waitFor(t, NBMsgGameState))
+	if state["yourSide"] != string(NBSecond) || state["opponentConnected"] != true || state["gameId"] != joined["gameId"] {
+		t.Fatalf("다음 입장자 스냅샷 = side %v, 상대 접속 %v", state["yourSide"], state["opponentConnected"])
+	}
+}
+
+// 끊긴 사이에 판이 끝난 사람이 재접속하면 스냅샷에 이어 결과도 다시 받는다
+func TestNBRejoinAfterGameOverResendsResult(t *testing.T) {
+	old := rematchWindow
+	rematchWindow = 30 * time.Second
+	defer func() { rematchWindow = old }()
+
+	_, url, cleanup := newNBTestServer(t, defaultDisconnectGrace)
+	defer cleanup()
+
+	g := nbFinishedGame(t, url)
+	defer g.first.conn.Close()
+	g.second.conn.Close()
+
+	rejoined := nbDial(t, url)
+	defer rejoined.conn.Close()
+	rejoined.send(t, NBMessage{Type: NBMsgRejoinGame, Payload: NBRejoinGamePayload{SessionID: g.secondSession}})
+	rejoined.waitFor(t, NBMsgGameState)
+	over := nbPayloadMap(t, rejoined.waitFor(t, NBMsgGameOver))
+	if over["winner"] != string(NBFirst) || over["firstSecret"] != "123" || over["secondSecret"] != "456" {
+		t.Fatalf("다시 받은 결과 = %v", over)
+	}
+}
