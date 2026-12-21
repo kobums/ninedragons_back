@@ -57,6 +57,7 @@ func main() {
 	rrHub := server.NewRRHub()
 	ruHub := server.NewRUHub()
 	bzHub := server.NewBZHub()
+	smHub := server.NewSMHub()
 	rvHub := server.NewRVHub()
 
 	endpoints := []struct {
@@ -159,6 +160,8 @@ func main() {
 			func(w http.ResponseWriter, r *http.Request) { server.ServeBZWs(bzHub, w, r) }},
 		{"Reversi", "/ws/reversi", rvHub.Run,
 			func(w http.ResponseWriter, r *http.Request) { server.ServeRVWs(rvHub, w, r) }},
+		{"Samok", "/ws/samok", smHub.Run,
+			func(w http.ResponseWriter, r *http.Request) { server.ServeSMWs(smHub, w, r) }},
 	}
 
 	// 전적 기록 (JSONL). 경로는 볼륨 마운트 지점 아래로.
