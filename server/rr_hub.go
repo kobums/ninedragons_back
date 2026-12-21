@@ -962,6 +962,12 @@ func (h *RRHub) handleRejoin(client *RRClient, msg RRMessage) {
 	var payload RRRejoinPayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
+
 	old := h.sessions[payload.SessionID]
 	if old == nil || old.Bot {
 		h.sendToClient(client, RRMessage{Type: RRMsgSessionExpired})

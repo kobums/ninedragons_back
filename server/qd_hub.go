@@ -330,6 +330,15 @@ func (h *QDHub) broadcastEvent(room *qdRoom, event QDEventPayload) {
 	h.broadcastToRoom(room, QDMessage{Type: QDMsgEvent, Payload: event})
 }
 
+// qdGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func qdGameOverPayload(game *QDGame) QDGameOverPayload {
+	return QDGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 방을 정리한다
 func (h *QDHub) finishIfOver(room *qdRoom) {
 	game := room.Game
@@ -338,12 +347,8 @@ func (h *QDHub) finishIfOver(room *qdRoom) {
 	}
 
 	h.broadcastToRoom(room, QDMessage{
-		Type: QDMsgGameOver,
-		Payload: QDGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: game.Names[game.Winner],
-			Reason:     game.EndReason,
-		},
+		Type:    QDMsgGameOver,
+		Payload: qdGameOverPayload(game),
 	})
 
 	log.Printf("[쿼리도][경기결과] game=%s | 승자=%s(%s) | 사유=%s | 소요=%s",
@@ -527,6 +532,8 @@ func (h *QDHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리
 		h.sendToClient(opponent, QDMessage{Type: QDMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -543,15 +550,33 @@ func (h *QDHub) handleRejoin(client *QDClient, msg QDMessage) {
 	var payload QDRejoinGamePayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
+
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, QDMessage{Type: QDMsgSessionExpired})
 		return
 	}
 
 	room := h.rooms[old.GameID]
-	if room == nil || !room.Game.Ready {
+	if room == nil {
 		h.drop(payload.SessionID)
+		h.sendToClient(client, QDMessage{Type: QDMsgSessionExpired})
+		return
+	}
+	if !room.Game.Ready {
+		// 상대를 기다리던 방: 옛 연결을 끊긴 것으로 처리해 방을 정리하고, 새 연결은 처음부터 다시 입장시킨다.
+		// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+		h.handleDisconnect(old)
+		old.SessionID = ""
+		old.GameID = ""
+		if old.Connected {
+			old.Conn.Close()
+		}
 		h.sendToClient(client, QDMessage{Type: QDMsgSessionExpired})
 		return
 	}
@@ -584,6 +609,10 @@ func (h *QDHub) handleRejoin(client *QDClient, msg QDMessage) {
 		Type:    QDMsgGameState,
 		Payload: h.buildQDState(room, client.Side),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == QDPhaseGameOver {
+		h.sendToClient(client, QDMessage{Type: QDMsgGameOver, Payload: qdGameOverPayload(room.Game)})
+	}
 }
 
 // clearGameSessions 게임이 정상 종료됐을 때 관련 세션·타이머 정리

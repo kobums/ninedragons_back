@@ -45,7 +45,12 @@ func (c *wsClient) IsConnected() bool { return c.Connected }
 func (c *wsClient) IsBot() bool { return c.Bot }
 
 // CloseConn 중복 접속 강제 종료용
-func (c *wsClient) CloseConn() { c.Conn.Close() }
+func (c *wsClient) CloseConn() {
+	// 봇 연결은 소켓이 없다
+	if c.Conn != nil {
+		c.Conn.Close()
+	}
+}
 
 // newWSClient ServeXWs 다섯 곳이 공유하는 연결 초기화
 func newWSClient(id string, conn *websocket.Conn) wsClient {
