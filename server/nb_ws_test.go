@@ -113,7 +113,13 @@ func (g *nbTestGame) close() {
 func startNBGame(t *testing.T, url string) *nbTestGame {
 	t.Helper()
 	g := &nbTestGame{first: nbDial(t, url), second: nbDial(t, url)}
+	nbJoinPair(t, g)
+	return g
+}
 
+// nbJoinPair 두 연결을 차례로 입장시켜 setup 스냅샷까지 받는다
+func nbJoinPair(t *testing.T, g *nbTestGame) {
+	t.Helper()
 	g.first.send(t, NBMessage{Type: NBMsgJoinGame, Payload: NBJoinGamePayload{PlayerName: "보리"}})
 	joined := nbPayloadMap(t, g.first.waitFor(t, NBMsgPlayerJoined))
 	if joined["yourSide"] != string(NBFirst) {
@@ -132,7 +138,6 @@ func startNBGame(t *testing.T, url string) *nbTestGame {
 
 	g.firstState = nbPayloadMap(t, g.first.waitFor(t, NBMsgGameState))
 	g.secondState = nbPayloadMap(t, g.second.waitFor(t, NBMsgGameState))
-	return g
 }
 
 // bothStates 두 사람이 다음 스냅샷을 받을 때까지 기다린다 (순서 보장용)
@@ -598,24 +603,23 @@ func nbFinishedGame(t *testing.T, url string) *nbTestGame {
 // 받아 주면 그 연결이 두 방에 걸치고, 옛 방의 재대결이 자리를 다시 배정한 뒤에는
 // 상대 자리로 행동하거나 상대의 비밀 숫자가 실린 스냅샷을 받게 된다.
 func TestNBRejoinFromSeatedConnectionIgnored(t *testing.T) {
-	old := rematchWindow
-	rematchWindow = 30 * time.Second
-	defer func() { rematchWindow = old }()
-
 	// 재대결의 자리 배정이 map 순회 순서를 타므로 여러 번 돌려 양쪽 배정을 모두 지난다
 	for attempt := 0; attempt < 8; attempt++ {
 		func() {
 			_, url, cleanup := newNBTestServer(t, defaultDisconnectGrace)
 			defer cleanup()
 
-			side := nbFinishedGame(t, url)
-			defer side.close()
-
-			g := startNBGame(t, url)
+			// 진행 중인 판: 선공이 비밀 숫자를 정해 둔다
+			g := &nbTestGame{first: nbDial(t, url), second: nbDial(t, url)}
 			defer g.close()
 			const victimSecret = "905"
+			nbJoinPair(t, g)
 			g.first.setSecret(t, victimSecret)
 			g.bothStates(t)
+
+			// 끝난 판: 재대결 창이 열려 있다
+			side := nbFinishedGame(t, url)
+			defer side.close()
 
 			// 끝난 판의 연결이 진행 중인 판의 후공 세션으로 재접속을 시도한다
 			side.first.send(t, NBMessage{Type: NBMsgRejoinGame, Payload: NBRejoinGamePayload{SessionID: g.secondSession}})
@@ -713,10 +717,6 @@ func TestNBRejoinWhileWaitingClosesRoom(t *testing.T) {
 
 // 끊긴 사이에 판이 끝난 사람이 재접속하면 스냅샷에 이어 결과도 다시 받는다
 func TestNBRejoinAfterGameOverResendsResult(t *testing.T) {
-	old := rematchWindow
-	rematchWindow = 30 * time.Second
-	defer func() { rematchWindow = old }()
-
 	_, url, cleanup := newNBTestServer(t, defaultDisconnectGrace)
 	defer cleanup()
 
@@ -731,5 +731,31 @@ func TestNBRejoinAfterGameOverResendsResult(t *testing.T) {
 	over := nbPayloadMap(t, rejoined.waitFor(t, NBMsgGameOver))
 	if over["winner"] != string(NBFirst) || over["firstSecret"] != "123" || over["secondSecret"] != "456" {
 		t.Fatalf("다시 받은 결과 = %v", over)
+	}
+}
+
+// 자리를 넘겨준 옛 연결은 같은 방·같은 자리 값을 갖고 있어도 행동할 수 없다
+func TestNBRoomOfRequiresSeatOwner(t *testing.T) {
+	h := NewNBHub()
+	game := NewNBGame("g")
+	game.AddPlayer("가")
+	game.AddPlayer("나")
+	if err := game.Start(); err != nil {
+		t.Fatal(err)
+	}
+	room := &nbRoom{Game: game, Clients: map[NBSide]*NBClient{}}
+	h.rooms[game.ID] = room
+
+	owner := &NBClient{Hub: h}
+	owner.GameID, owner.Side = game.ID, NBFirst
+	room.Clients[NBFirst] = owner
+	stale := &NBClient{Hub: h}
+	stale.GameID, stale.Side = game.ID, NBFirst
+
+	if h.roomOf(owner) != room {
+		t.Fatal("자리 주인이 자기 방을 찾지 못했다")
+	}
+	if h.roomOf(stale) != nil {
+		t.Fatal("자리 주인이 아닌 연결이 방을 찾았다")
 	}
 }
