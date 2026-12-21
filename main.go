@@ -60,6 +60,7 @@ func main() {
 	ckHub := server.NewCKHub()
 	ocHub := server.NewOCHub()
 	smHub := server.NewSMHub()
+	nbHub := server.NewNBHub()
 	rvHub := server.NewRVHub()
 
 	endpoints := []struct {
@@ -162,6 +163,8 @@ func main() {
 			func(w http.ResponseWriter, r *http.Request) { server.ServeBZWs(bzHub, w, r) }},
 		{"Reversi", "/ws/reversi", rvHub.Run,
 			func(w http.ResponseWriter, r *http.Request) { server.ServeRVWs(rvHub, w, r) }},
+		{"NumberBaseball", "/ws/numberbaseball", nbHub.Run,
+			func(w http.ResponseWriter, r *http.Request) { server.ServeNBWs(nbHub, w, r) }},
 		{"Samok", "/ws/samok", smHub.Run,
 			func(w http.ResponseWriter, r *http.Request) { server.ServeSMWs(smHub, w, r) }},
 		{"OneCard", "/ws/onecard", ocHub.Run,
