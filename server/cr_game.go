@@ -170,7 +170,7 @@ func (g *CRGame) PassCard(seat int, card CRAnimal, target int, claim CRAnimal) e
 	g.Phase = CRPhaseDeciding
 	g.StateSeq++
 
-	g.emit("pass", seat, fmt.Sprintf("%s님이 %s님에게 카드를 내밀며 \"이건 %s다!\" — 판정하거나 몰래 보고 넘기세요",
+	g.emit("pass", seat, fmt.Sprintf("%s님이 %s님에게 카드를 내밀며 \"이건 %s다!\". 판정하거나 몰래 보고 넘기세요",
 		passer.Name, g.Players[target].Name, crAnimalName(claim)))
 	return nil
 }
@@ -185,7 +185,7 @@ func (g *CRGame) Relay(seat, target int, claim CRAnimal) error {
 		return errors.New("당신이 결정할 차례가 아닙니다")
 	}
 	if !g.CanRelay(seat) {
-		return errors.New("카드를 안 본 사람이 없어 넘길 수 없습니다 — 판정만 가능합니다")
+		return errors.New("카드를 안 본 사람이 없어 넘길 수 없습니다. 판정만 가능합니다")
 	}
 	if !crValidAnimal(claim) {
 		return errors.New("알 수 없는 동물입니다")
@@ -233,11 +233,11 @@ func (g *CRGame) Judge(seat int, truth bool) error {
 	if correct {
 		recv = g.PasserSeat
 		g.emit("judge_correct", seat, fmt.Sprintf(
-			"%s님의 \"%s이다\" 판정 적중! 실물은 %s — 카드가 %s님의 진열에 놓입니다",
+			"%s님의 \"%s이다\" 판정 적중. 실물은 %s입니다. 카드가 %s님의 진열에 놓입니다",
 			holder.Name, call, crAnimalName(card), g.Players[recv].Name))
 	} else {
 		g.emit("judge_wrong", seat, fmt.Sprintf(
-			"%s님의 \"%s이다\" 판정 실패! 실물은 %s — 카드가 자기 진열에 놓입니다",
+			"%s님의 \"%s이다\" 판정 실패. 실물은 %s입니다. 카드가 자기 진열에 놓입니다",
 			holder.Name, call, crAnimalName(card)))
 	}
 
@@ -253,7 +253,7 @@ func (g *CRGame) Judge(seat int, truth bool) error {
 	// 패배 조건 1: 같은 동물 4장이 진열에 모임 (즉시 게임 종료)
 	if receiver.Display[card] >= CRLoseCount {
 		g.finish(recv, CRLoseFourAnimals, fmt.Sprintf(
-			"%s님의 진열에 %s %d장이 모여 패배했습니다!",
+			"%s님의 진열에 %s %d장이 모여 패배했습니다",
 			receiver.Name, crAnimalName(card), CRLoseCount))
 		return nil
 	}
@@ -267,7 +267,7 @@ func (g *CRGame) beginPassing(seat int) {
 	g.PasserSeat = seat
 	if len(g.Players[seat].Hand) == 0 {
 		g.finish(seat, CRLoseEmptyHand, fmt.Sprintf(
-			"%s님이 전달할 카드가 없어 패배했습니다!", g.Players[seat].Name))
+			"%s님이 전달할 카드가 없어 패배했습니다", g.Players[seat].Name))
 		return
 	}
 	g.Phase = CRPhasePassing

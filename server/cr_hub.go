@@ -419,7 +419,7 @@ func (h *CRHub) startGame(room *crRoom) {
 	first := room.Game.PasserSeat
 	h.broadcastEvent(room, CREventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님부터 전달합니다 (각 %d장, 같은 동물 %d장이 모이면 패배)",
+		Message: fmt.Sprintf("게임 시작: %s님부터 전달합니다 (각 %d장, 같은 동물 %d장이 모이면 패배)",
 			room.Game.Players[first].Name, per, CRLoseCount)})
 	h.afterProgress(room)
 }
@@ -765,7 +765,7 @@ func (h *CRHub) finishGame(room *crRoom) {
 
 	h.broadcastEvent(room, CREventPayload{Kind: "game_over", Seat: &loser,
 		Name:    loserName,
-		Message: fmt.Sprintf("%s님이 패배했습니다 — 나머지 전원 승리!", loserName)})
+		Message: fmt.Sprintf("%s님이 패배했습니다. 나머지 전원 승리", loserName)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 cr_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

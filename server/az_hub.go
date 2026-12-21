@@ -430,7 +430,7 @@ func (h *AZHub) startGame(room *azRoom) {
 
 	h.broadcastEvent(room, AZEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 진열대 %d개. 진열대나 중앙에서 같은 색 전부를 가져와 패턴 라인에 놓으세요",
+			"게임 시작: %d인전, 진열대 %d개. 진열대나 중앙에서 같은 색 전부를 가져와 패턴 라인에 놓으세요",
 			len(room.Game.Players), len(room.Game.Factories))})
 	h.afterProgress(room)
 }
@@ -754,7 +754,7 @@ func (h *AZHub) finishGame(room *azRoom) {
 	}
 
 	h.broadcastEvent(room, AZEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s", result.Message)})
+		Message: fmt.Sprintf("게임 종료: %s", result.Message)})
 	// 최종 보너스가 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 az_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

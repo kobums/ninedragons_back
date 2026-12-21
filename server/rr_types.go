@@ -232,7 +232,7 @@ const (
 
 // 판정 문구 — lastResult.message 와 이벤트에 그대로 실린다
 const (
-	rrDemoOKMsg      = "증명 성공!"
+	rrDemoOKMsg      = "증명 성공"
 	rrDemoMissMsg    = "목표 지점에 닿지 못했습니다"
 	rrDemoOverMsg    = "외친 횟수를 넘겼습니다"
 	rrDemoStuckMsg   = "움직일 수 없는 방향입니다"

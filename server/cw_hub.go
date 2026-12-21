@@ -428,7 +428,7 @@ func (h *CWHub) startGame(room *cwRoom) {
 
 	h.broadcastEvent(room, CWEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인 협력전, 임무를 %d단계까지 완수하면 클리어입니다. 통신은 임무마다 1회뿐입니다",
+			"게임 시작: %d인 협력전, 임무를 %d단계까지 완수하면 클리어입니다. 통신은 임무마다 1회뿐입니다",
 			len(room.Game.Players), room.Game.MaxMission)})
 	h.afterProgress(room)
 }
@@ -765,7 +765,7 @@ func (h *CWHub) finishGame(room *cwRoom) {
 		headline = "미션 클리어"
 	}
 	h.broadcastEvent(room, CWEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s! %s", headline, result.Message)})
+		Message: fmt.Sprintf("게임 종료: %s! %s", headline, result.Message)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 cw_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

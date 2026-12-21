@@ -427,7 +427,7 @@ func (h *CPHub) startGame(room *cpRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, CPEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님부터 (비공개 카드 %d장, 시작 은화 %d개)",
+		Message: fmt.Sprintf("게임 시작: %s님부터 (비공개 카드 %d장, 시작 은화 %d개)",
 			room.Game.Players[first].Name, CPCardsPerPlayer, CPStartChips)})
 	h.afterProgress(room)
 }
@@ -830,7 +830,7 @@ func (h *CPHub) finishGame(room *cpRoom) {
 
 	h.broadcastEvent(room, CPEventPayload{Kind: "game_over", Seat: &winner,
 		Name:    winnerName,
-		Message: fmt.Sprintf("%s님이 최후의 1인으로 승리했습니다!", winnerName)})
+		Message: fmt.Sprintf("%s님이 최후의 1인으로 승리했습니다", winnerName)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 cp_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

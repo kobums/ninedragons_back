@@ -120,7 +120,7 @@ func (g *KRGame) Start(rng *rand.Rand) error {
 	g.Phase = KRPhaseRevealing
 	g.StateSeq++
 	g.emit("round_start", g.CurrentSeat, fmt.Sprintf(
-		"1라운드 — 각자 %d장씩 받았습니다. %s님부터 지목합니다",
+		"1라운드: 각자 %d장씩 받았습니다. %s님부터 지목합니다",
 		krHandSize(1), g.Players[g.CurrentSeat].Name))
 	return nil
 }
@@ -239,7 +239,7 @@ func (g *KRGame) revealCard(by, target, index int) {
 	g.RevealsLeft--
 	g.CurrentSeat = target // 지목권 이양 (라운드가 끝나도 다음 라운드 선이 된다)
 
-	msg := fmt.Sprintf("%s님이 %s님의 카드를 열었습니다 — %s",
+	msg := fmt.Sprintf("%s님이 %s님의 카드를 열었습니다. %s",
 		g.Players[by].Name, tp.Name, krCardLabel(card))
 	g.Reveal = &KRReveal{Seat: target, BySeat: by, Card: card, Message: msg}
 	g.emit("reveal", target, msg)
@@ -248,13 +248,13 @@ func (g *KRGame) revealCard(by, target, index int) {
 	n := len(g.Players)
 	if card == KRCardKraken {
 		g.finishWith(string(KRRoleSkeleton), "kraken",
-			fmt.Sprintf("크라켄이 깨어났습니다! %s님의 카드에서 크라켄이 나와 해골이 승리합니다",
+			fmt.Sprintf("크라켄이 깨어났습니다. %s님의 카드에서 크라켄이 나와 해골이 승리합니다",
 				tp.Name))
 		return
 	}
 	if g.FoundTreasure >= n {
 		g.finishWith(string(KRRoleExpedition), "all_treasure",
-			fmt.Sprintf("보물 %d개를 모두 찾았습니다! 탐험대의 승리입니다", n))
+			fmt.Sprintf("보물 %d개를 모두 찾았습니다. 탐험대의 승리입니다", n))
 		return
 	}
 
@@ -264,14 +264,14 @@ func (g *KRGame) revealCard(by, target, index int) {
 	}
 	if g.Round >= KRRounds {
 		g.finishWith(string(KRRoleSkeleton), "timeout",
-			fmt.Sprintf("%d라운드가 모두 끝났습니다 — 보물 %d/%d개에 그쳐 해골이 승리합니다",
+			fmt.Sprintf("%d라운드가 모두 끝났습니다. 보물 %d/%d개에 그쳐 해골이 승리합니다",
 				KRRounds, g.FoundTreasure, n))
 		return
 	}
 	g.Phase = KRPhaseRoundEnd
 	g.StateSeq++
 	g.emit("round_end", -1, fmt.Sprintf(
-		"%d라운드 종료 — 보물 %d/%d개를 찾았습니다. 남은 카드를 모아 다시 나눕니다",
+		"%d라운드 종료: 보물 %d/%d개를 찾았습니다. 남은 카드를 모아 다시 나눕니다",
 		g.Round, g.FoundTreasure, n))
 }
 
@@ -298,7 +298,7 @@ func (g *KRGame) NextRound(rng *rand.Rand) {
 		name = g.Players[seat].Name
 	}
 	g.emit("round_start", seat, fmt.Sprintf(
-		"%d라운드 — 남은 카드를 섞어 각자 %d장씩 다시 받았습니다. %s님부터 지목합니다",
+		"%d라운드: 남은 카드를 섞어 각자 %d장씩 다시 받았습니다. %s님부터 지목합니다",
 		g.Round, krHandSize(g.Round), name))
 }
 
@@ -327,7 +327,7 @@ func (g *KRGame) SubmitClaim(seat, treasure, kraken int) error {
 	if kraken > 0 {
 		krakenText = " · 크라켄 있음"
 	}
-	g.emit("claim", seat, fmt.Sprintf("%s님의 선언 — 남은 %d장 중 보물 %d장%s",
+	g.emit("claim", seat, fmt.Sprintf("%s님의 선언: 남은 %d장 중 보물 %d장%s",
 		p.Name, len(p.Hand), treasure, krakenText))
 	return nil
 }

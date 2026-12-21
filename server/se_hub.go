@@ -427,7 +427,7 @@ func (h *SEHub) startGame(room *seRoom) {
 
 	h.broadcastEvent(room, SEEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 차례가 없습니다. 세트를 먼저 찾아 누르는 사람이 가져갑니다 (오답은 -1점·%.0f초 잠금)",
+			"게임 시작: %d인전, 차례가 없습니다. 세트를 먼저 찾아 누르는 사람이 가져갑니다 (오답은 -1점·%.0f초 잠금)",
 			len(room.Game.Players), seClaimLock.Seconds())})
 
 	// 타이머는 이 하나뿐이다 — 무한 게임 방지용 강제 종료 캡
@@ -687,7 +687,7 @@ func (h *SEHub) finishGame(room *seRoom) {
 	}
 
 	h.broadcastEvent(room, SEEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s", result.Message)})
+		Message: fmt.Sprintf("게임 종료: %s", result.Message)})
 	// 최종 점수가 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 se_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

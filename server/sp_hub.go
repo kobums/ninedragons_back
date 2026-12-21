@@ -556,7 +556,7 @@ func (h *SPHub) handleGuess(client *SPClient, msg SPMessage) {
 	log.Printf("[스파이폴][추리] game=%s | seat%d=%s → %q (정답 %q)",
 		room.Game.ID, seat, displayName(client.Name), payload.Location, room.Game.Location)
 	h.broadcastEvent(room, SPEventPayload{Kind: "guess", Seat: &seat,
-		Message: fmt.Sprintf("스파이가 정답을 추리했습니다 — %s", payload.Location)})
+		Message: fmt.Sprintf("스파이가 정답을 추리했습니다. %s", payload.Location)})
 	h.finishGame(room)
 }
 
@@ -614,7 +614,7 @@ func (h *SPHub) handleTimerFired(sig spTimerSignal) {
 	room.Game.BeginVoting(spVoteTimeoutMinutes * spMinute)
 	log.Printf("[스파이폴][투표시작] game=%s | 타이머 종료", room.Game.ID)
 	h.broadcastEvent(room, SPEventPayload{Kind: "vote_begin",
-		Message: "시간 종료 — 스파이로 의심되는 사람을 지목하세요"})
+		Message: "시간이 끝났습니다. 스파이로 의심되는 사람을 지목하세요"})
 	h.broadcastState(room)
 	h.scheduleVoteTimer(room)
 }

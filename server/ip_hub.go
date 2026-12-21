@@ -440,7 +440,7 @@ func (h *IPHub) startGame(room *ipRoom) {
 	first := room.Game.FirstSeat
 	h.broadcastEvent(room, IPEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님 선 (총 %d라운드, 시작 칩 %d개)",
+		Message: fmt.Sprintf("게임 시작: %s님 선 (총 %d라운드, 시작 칩 %d개)",
 			room.Game.Players[first].Name, IPRounds, IPStartChips)})
 	h.broadcastState(room)
 }
@@ -559,7 +559,7 @@ func (h *IPHub) announceAction(room *ipRoom, client *IPClient, res *IPActionResu
 	case "allin_call":
 		message = fmt.Sprintf("%s님이 올인 콜했습니다 (+%d칩)", name, res.Paid)
 	case "raise":
-		message = fmt.Sprintf("%s님이 %d칩 레이즈 — 현재 베팅 %d칩", name, res.Raise, res.Bet)
+		message = fmt.Sprintf("%s님이 %d칩 레이즈: 현재 베팅 %d칩", name, res.Raise, res.Bet)
 	case "fold":
 		message = fmt.Sprintf("%s님이 폴드했습니다", name)
 	}
@@ -623,7 +623,7 @@ func (h *IPHub) handleRoundFired(sig ipRoundSignal) {
 			game.ID, game.Round, first)
 		h.broadcastEvent(room, IPEventPayload{Kind: "round_started", Seat: &first,
 			Name: game.Players[first].Name,
-			Message: fmt.Sprintf("%d라운드 시작 — %s님 선 (팟 %d칩)",
+			Message: fmt.Sprintf("%d라운드 시작: %s님 선 (팟 %d칩)",
 				game.Round, game.Players[first].Name, game.Pot)})
 		h.broadcastState(room)
 	default:
@@ -789,7 +789,7 @@ func (h *IPHub) finishGame(room *ipRoom) {
 	}
 	h.broadcastEvent(room, IPEventPayload{Kind: "game_over", Seat: &first,
 		Name: strings.Join(winnerNames, ", "),
-		Message: fmt.Sprintf("%s님이 최종 승리했습니다! (칩 %d개)",
+		Message: fmt.Sprintf("%s님이 최종 승리했습니다 (칩 %d개)",
 			strings.Join(winnerNames, "님, "), firstChips)})
 	// 최종 칩이 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 ip_game_over 를 보고 스스로 끝난다)

@@ -579,11 +579,11 @@ func (h *SFHub) resolveVotes(room *sfRoom) {
 		log.Printf("[마피아][처형] game=%s | %d일차 | seat%d=%s (%s)",
 			game.ID, game.DayNo, seat, displayName(game.Players[seat].Name), sfRoleLabel(role))
 		h.broadcastEvent(room, SFEventPayload{Kind: "executed", Seat: &seat,
-			Message: fmt.Sprintf("%s님이 처형되었습니다 — %s", game.Players[seat].Name, sfRoleLabel(role))})
+			Message: fmt.Sprintf("%s님이 처형되었습니다. %s", game.Players[seat].Name, sfRoleLabel(role))})
 	} else {
 		log.Printf("[마피아][무처형] game=%s | %d일차 | 동률·전원 기권", game.ID, game.DayNo)
 		h.broadcastEvent(room, SFEventPayload{Kind: "no_execution",
-			Message: "동률 또는 전원 기권 — 처형이 없습니다"})
+			Message: "동률 또는 전원 기권으로 처형이 없습니다"})
 	}
 
 	h.broadcastState(room)

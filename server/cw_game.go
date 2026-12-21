@@ -177,7 +177,7 @@ func (g *CWGame) Start(rng *rand.Rand) error {
 	g.Phase = CWPhasePlaying
 	g.StateSeq++
 	g.emit("mission_start", g.CommanderSeat, fmt.Sprintf(
-		"1번째 임무 — 과제 카드 %d장. 로켓 4를 쥔 %s님이 사령관으로 먼저 리드합니다",
+		"1번째 임무: 과제 카드 %d장. 로켓 4를 쥔 %s님이 사령관으로 먼저 리드합니다",
 		len(g.Tasks), g.Players[g.CommanderSeat].Name))
 	return nil
 }
@@ -192,7 +192,7 @@ func (g *CWGame) NextMission(rng *rand.Rand) {
 	g.Phase = CWPhasePlaying
 	g.StateSeq++
 	g.emit("mission_start", g.CommanderSeat, fmt.Sprintf(
-		"%d번째 임무 — 과제 카드 %d장. 로켓 4를 쥔 %s님이 사령관으로 먼저 리드합니다",
+		"%d번째 임무: 과제 카드 %d장. 로켓 4를 쥔 %s님이 사령관으로 먼저 리드합니다",
 		g.Mission, len(g.Tasks), g.Players[g.CommanderSeat].Name))
 }
 
@@ -417,12 +417,12 @@ func (g *CWGame) resolveTrick() {
 			if task.Seat == winner {
 				task.Done = true
 				g.emit("task_done", task.Seat, fmt.Sprintf(
-					"과제 완료 — %s님이 %s를 가져갔습니다 (%d/%d)",
+					"과제 완료: %s님이 %s를 가져갔습니다 (%d/%d)",
 					owner, cwCardLabel(tc.Card), g.doneTasks(), len(g.Tasks)))
 				continue
 			}
 			g.failMission("wrong_winner", fmt.Sprintf(
-				"임무 실패 — %s는 %s님의 과제였는데 %s님이 가져갔습니다",
+				"임무 실패: %s는 %s님의 과제였는데 %s님이 가져갔습니다",
 				cwCardLabel(tc.Card), owner, winnerName))
 			return
 		}
@@ -434,7 +434,7 @@ func (g *CWGame) resolveTrick() {
 	}
 	if g.handsEmpty() {
 		g.failMission("out_of_cards", fmt.Sprintf(
-			"임무 실패 — 카드가 모두 떨어졌는데 과제 %d개가 남았습니다",
+			"임무 실패: 카드가 모두 떨어졌는데 과제 %d개가 남았습니다",
 			len(g.Tasks)-g.doneTasks()))
 		return
 	}
@@ -471,7 +471,7 @@ func (g *CWGame) completeMission() {
 		g.Result = &CWResult{
 			Cleared: true,
 			Mission: g.Mission,
-			Message: fmt.Sprintf("임무 %d단계를 모두 완수했습니다 — 우주선이 무사히 귀환했습니다!", g.MaxMission),
+			Message: fmt.Sprintf("임무 %d단계를 모두 완수했습니다. 우주선이 무사히 귀환했습니다", g.MaxMission),
 		}
 		g.EndReason = "cleared"
 		g.Phase = CWPhaseGameOver
@@ -483,7 +483,7 @@ func (g *CWGame) completeMission() {
 	g.CurrentSeat = -1
 	g.StateSeq++
 	g.emit("mission_clear", -1, fmt.Sprintf(
-		"%d번째 임무 성공! 잠시 후 %d번째 임무(과제 카드 %d장)를 시작합니다",
+		"%d번째 임무 성공. 잠시 후 %d번째 임무(과제 카드 %d장)를 시작합니다",
 		g.Mission, g.Mission+1, g.Mission+1))
 }
 
@@ -553,14 +553,14 @@ func (g *CWGame) Communicate(seat, index int, hint CWHint) error {
 	switch hint {
 	case CWHintHighest:
 		if count < 2 {
-			return fmt.Errorf("%s 카드가 한 장뿐입니다 — '유일'로 알려야 합니다", cwSuitLabel(card.Suit))
+			return fmt.Errorf("%s 카드가 한 장뿐입니다. '유일'로 알려야 합니다", cwSuitLabel(card.Suit))
 		}
 		if card.Rank != highest {
 			return fmt.Errorf("%s 중 가장 높은 카드가 아닙니다", cwSuitLabel(card.Suit))
 		}
 	case CWHintLowest:
 		if count < 2 {
-			return fmt.Errorf("%s 카드가 한 장뿐입니다 — '유일'로 알려야 합니다", cwSuitLabel(card.Suit))
+			return fmt.Errorf("%s 카드가 한 장뿐입니다. '유일'로 알려야 합니다", cwSuitLabel(card.Suit))
 		}
 		if card.Rank != lowest {
 			return fmt.Errorf("%s 중 가장 낮은 카드가 아닙니다", cwSuitLabel(card.Suit))
@@ -575,7 +575,7 @@ func (g *CWGame) Communicate(seat, index int, hint CWHint) error {
 
 	p.Revealed = &CWReveal{Card: card, Hint: hint}
 	p.TokenLeft--
-	g.emit("communicate", seat, fmt.Sprintf("%s님의 통신 — %s (그 색 중 %s)",
+	g.emit("communicate", seat, fmt.Sprintf("%s님의 통신: %s (그 색 중 %s)",
 		p.Name, cwCardLabel(card), cwHintLabel(hint)))
 	return nil
 }

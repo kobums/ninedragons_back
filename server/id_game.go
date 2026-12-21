@@ -123,7 +123,7 @@ func (g *IDGame) MarkCorrect(seat int) error {
 	g.Phase = IDPhaseDiscussion
 	g.StateSeq++
 	g.emit("correct", seat, fmt.Sprintf(
-		"정답이 나왔습니다! 마스터 %s님의 선언 — 정답자가 인사이더인지 음성으로 토론하세요",
+		"정답이 나왔습니다. 마스터 %s님의 선언: 정답자가 인사이더인지 음성으로 토론하세요",
 		g.Players[seat].Name))
 	return nil
 }
@@ -155,7 +155,7 @@ func (g *IDGame) openVoteNow() {
 	g.Phase = IDPhaseVoting
 	g.StateSeq++
 	g.emit("vote_open", g.MasterSeat,
-		"투표 시작 — 인사이더로 의심되는 사람을 비공개로 지목하세요")
+		"투표 시작: 인사이더로 의심되는 사람을 비공개로 지목하세요")
 }
 
 // ForceQuestionTimeout 질문 타임 5분 초과 — 정답을 맞히지 못해 인사이더를
@@ -164,7 +164,7 @@ func (g *IDGame) ForceQuestionTimeout() {
 	if g.Phase != IDPhaseQuestion {
 		return
 	}
-	msg := "제한 시간 안에 정답이 나오지 않았습니다 — 전원 패배"
+	msg := "제한 시간 안에 정답이 나오지 않았습니다. 전원 패배"
 	g.Result = &IDResult{InsiderSeat: g.InsiderSeat, TopSeat: -1, Winner: "none", Message: msg}
 	g.EndReason = "timeout"
 	g.emit("timeout", -1, msg)
@@ -272,12 +272,12 @@ func (g *IDGame) tally() {
 	if top == g.InsiderSeat {
 		winner = "citizens"
 		g.EndReason = "insider_caught"
-		msg = fmt.Sprintf("최다 득표 — %s님 (%d표). 인사이더 적발! 일반인과 마스터의 승리입니다",
+		msg = fmt.Sprintf("최다 득표: %s님 (%d표). 인사이더 적발. 일반인과 마스터의 승리입니다",
 			topPlayer.Name, topPlayer.Votes)
 	} else {
 		winner = "insider"
 		g.EndReason = "insider_escaped"
-		msg = fmt.Sprintf("최다 득표 — %s님 (%d표). 인사이더가 아니었습니다 — 인사이더 %s님의 승리!",
+		msg = fmt.Sprintf("최다 득표: %s님 (%d표). 인사이더가 아니었습니다. 인사이더 %s님의 승리",
 			topPlayer.Name, topPlayer.Votes, insider.Name)
 	}
 	g.Result = &IDResult{InsiderSeat: g.InsiderSeat, TopSeat: top, Winner: winner, Message: msg}

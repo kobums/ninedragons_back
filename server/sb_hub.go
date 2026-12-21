@@ -394,7 +394,7 @@ func (h *SBHub) startGame(room *sbRoom) {
 
 	h.broadcastEvent(room, SBEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 역할 풀은 광부 %d·방해꾼 %d 중 %d장을 나눠 가집니다. 자기 역할은 자기만 봅니다",
+			"게임 시작: %d인전, 역할 풀은 광부 %d·방해꾼 %d 중 %d장을 나눠 가집니다. 자기 역할은 자기만 봅니다",
 			len(room.Game.Players), pool.Miner, pool.Saboteur, len(room.Game.Players))})
 	h.afterProgress(room)
 }
@@ -761,7 +761,7 @@ func (h *SBHub) finishGame(room *sbRoom) {
 	}
 
 	h.broadcastEvent(room, SBEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s 진영의 승리! %s",
+		Message: fmt.Sprintf("게임 종료: %s 진영의 승리. %s",
 			sbRoleLabel(result.Winner), result.Message)})
 	// 전원 역할·금 위치가 공개된 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 sb_game_over 를 보고 스스로 끝난다)

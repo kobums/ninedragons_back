@@ -403,7 +403,7 @@ func (g *EKGame) Nope(seat int) error {
 	if g.Pending.NopeCount%2 == 0 {
 		verdict = "유효"
 	}
-	msg := fmt.Sprintf("%s님이 안돼! (%d겹 — 지금은 %s)", p.Name, g.Pending.NopeCount, verdict)
+	msg := fmt.Sprintf("%s님이 안돼! (%d겹: 지금은 %s)", p.Name, g.Pending.NopeCount, verdict)
 	g.setLastAction(seat, msg)
 	g.emit("nope", seat, msg)
 
@@ -469,7 +469,7 @@ func (g *EKGame) applyEffect(p *EKPending, rng *rand.Rand) {
 
 	case string(EKCardAttack):
 		g.attackTurn()
-		g.emit("attack", p.BySeat, fmt.Sprintf("%s님의 공격 — %s님이 %d차례를 연달아 갖습니다",
+		g.emit("attack", p.BySeat, fmt.Sprintf("%s님의 공격: %s님이 %d차례를 연달아 갖습니다",
 			actor.Name, g.Players[g.CurrentSeat].Name, g.TurnsLeft))
 
 	case string(EKCardShuffle):
@@ -616,7 +616,7 @@ func (g *EKGame) Draw(seat int, rng *rand.Rand) error {
 	if idx := p.HasCard(EKCardDefuse); idx >= 0 {
 		p.removeAt(idx)
 		g.Discard = append(g.Discard, EKCardDefuse)
-		msg := fmt.Sprintf("%s님이 폭탄 고양이를 해체로 막았습니다!", p.Name)
+		msg := fmt.Sprintf("%s님이 폭탄 고양이를 해체로 막았습니다", p.Name)
 		g.setLastAction(seat, msg)
 		g.emit("defuse", seat, msg)
 

@@ -435,7 +435,7 @@ func (h *SKHub) startGame(room *skRoom) {
 // announceRoundBegin 라운드 시작 발표 (동시 배치 안내)
 func (h *SKHub) announceRoundBegin(room *skRoom) {
 	h.broadcastEvent(room, SKEventPayload{Kind: "round_begin",
-		Message: fmt.Sprintf("%d라운드 — 전원 카드 1장을 내려놓으세요", room.Game.RoundNo)})
+		Message: fmt.Sprintf("%d라운드: 전원 카드 1장을 내려놓으세요", room.Game.RoundNo)})
 }
 
 // removeFromLobby 대기 중 이탈 — 좌석을 비우고 남은 좌석을 앞으로 당긴다
@@ -614,7 +614,7 @@ func (h *SKHub) afterProgress(room *skRoom, prevChallenger int) {
 		log.Printf("[스컬][도전] game=%s | %d라운드 | seat%d=%s 장미 %d장 도전",
 			game.ID, game.RoundNo, seat, displayName(game.Players[seat].Name), game.HighBid)
 		h.broadcastEvent(room, SKEventPayload{Kind: "challenge", Seat: &seat, Name: game.Players[seat].Name,
-			Message: fmt.Sprintf("%s님이 도전자 — 장미 %d장 뒤집기에 도전합니다",
+			Message: fmt.Sprintf("%s님이 도전자: 장미 %d장 뒤집기에 도전합니다",
 				game.Players[seat].Name, game.HighBid)})
 	}
 

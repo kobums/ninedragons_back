@@ -328,7 +328,7 @@ func (g *SEGame) Start(rng *rand.Rand) error {
 	}
 
 	g.pushEvent("board_dealt", -1,
-		fmt.Sprintf("바닥에 %d장을 폈습니다 — 먼저 찾는 사람이 가져갑니다", len(g.Board)))
+		fmt.Sprintf("바닥에 %d장을 폈습니다. 먼저 찾는 사람이 가져갑니다", len(g.Board)))
 
 	// 첫 배치부터 세트가 없을 수는 사실상 없지만 계약은 지킨다
 	if seExhausted(g.Board, g.Deck) {
@@ -355,7 +355,7 @@ func (g *SEGame) Claim(seat int, ids []int, now time.Time, rng *rand.Rand) error
 	nowMs := now.UnixMilli()
 	if player.LockedUntil > nowMs {
 		left := (player.LockedUntil - nowMs + 999) / 1000
-		return fmt.Errorf("잠금 중입니다 — %d초 뒤 다시 시도하세요", left)
+		return fmt.Errorf("잠금 중입니다. %d초 뒤 다시 시도하세요", left)
 	}
 	if err := seValidateIDs(ids); err != nil {
 		return err
@@ -375,7 +375,7 @@ func (g *SEGame) Claim(seat int, ids []int, now time.Time, rng *rand.Rand) error
 			player.Score--
 		}
 		player.LockedUntil = nowMs + seClaimLock.Milliseconds()
-		g.pushEvent("claim_fail", seat, fmt.Sprintf("%s — %.0f초 잠금 (현재 %d점)",
+		g.pushEvent("claim_fail", seat, fmt.Sprintf("%s: %.0f초 잠금 (현재 %d점)",
 			message, seClaimLock.Seconds(), player.Score))
 		return nil
 	}
@@ -388,7 +388,7 @@ func (g *SEGame) Claim(seat int, ids []int, now time.Time, rng *rand.Rand) error
 	board, deck, reshuffles := seReplenish(g.Board, g.Deck, rng)
 	g.Board, g.Deck = board, deck
 
-	g.pushEvent("claim_ok", seat, fmt.Sprintf("%s / %s / %s — 세트 성립! (현재 %d점)",
+	g.pushEvent("claim_ok", seat, fmt.Sprintf("%s / %s / %s: 세트 성립 (현재 %d점)",
 		seCardLabel(taken[0]), seCardLabel(taken[1]), seCardLabel(taken[2]), player.Score))
 	if reshuffles > 0 {
 		g.pushEvent("reshuffled", -1, "바닥에 세트가 없어 카드를 다시 폈습니다")
@@ -419,14 +419,14 @@ func (g *SEGame) finish(reason string) {
 		tail = "제한 시간이 끝났습니다"
 	}
 
-	message := fmt.Sprintf("%s — 세트 %d개, 승자 없음", tail, g.SetsFound)
+	message := fmt.Sprintf("%s: 세트 %d개, 승자 없음", tail, g.SetsFound)
 	if len(names) > 0 {
 		best := g.Players[seats[0]].Score
 		if len(names) == 1 {
-			message = fmt.Sprintf("%s — %s님 승리! (%d점, 세트 %d개)",
+			message = fmt.Sprintf("%s: %s님 승리 (%d점, 세트 %d개)",
 				tail, names[0], best, g.SetsFound)
 		} else {
-			message = fmt.Sprintf("%s — %d명 공동 승리! (%d점, 세트 %d개)",
+			message = fmt.Sprintf("%s: %d명 공동 승리 (%d점, 세트 %d개)",
 				tail, len(names), best, g.SetsFound)
 		}
 	}

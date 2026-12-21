@@ -637,7 +637,7 @@ func (g *RRGame) openGoal(rng *rand.Rand) bool {
 			g.DemoOrder = []int{}
 			g.DemoTurn = 0
 			g.bidSeq = 0
-			g.pushEvent("goal_opened", -1, fmt.Sprintf("%d/%d번째 목표 지점 — %s",
+			g.pushEvent("goal_opened", -1, fmt.Sprintf("%d/%d번째 목표 지점: %s",
 				g.GoalIndex+1, RRGoalTotal, rrGoalLabel(goal)))
 			return true
 		}
@@ -685,7 +685,7 @@ func (g *RRGame) Bid(seat, moves int) error {
 	first := g.Phase == RRPhaseThinking
 	g.Phase = RRPhaseBidding
 	if first {
-		g.pushEvent("bid_first", seat, fmt.Sprintf("%s님이 %d회를 외쳤습니다 — 카운트다운 시작",
+		g.pushEvent("bid_first", seat, fmt.Sprintf("%s님이 %d회를 외쳤습니다. 카운트다운 시작",
 			g.Players[seat].Name, moves))
 		return nil
 	}
@@ -715,7 +715,7 @@ func (g *RRGame) CloseBidding() {
 	g.Phase = RRPhaseDemo
 
 	seat := g.Bids[0].Seat
-	g.pushEvent("bid_closed", seat, fmt.Sprintf("외치기 마감 — %s님이 %d회로 증명합니다",
+	g.pushEvent("bid_closed", seat, fmt.Sprintf("외치기 마감: %s님이 %d회로 증명합니다",
 		g.Players[seat].Name, g.Bids[0].Moves))
 }
 
@@ -738,7 +738,7 @@ func (g *RRGame) Demo(seat int, moves []RRMove) error {
 	if !ok {
 		g.LastResult = &RRLastResult{Seat: seat, Name: player.Name, OK: false,
 			Moves: len(moves), Message: message}
-		g.pushEvent("demo_fail", seat, fmt.Sprintf("%s님 증명 실패 — %s", player.Name, message))
+		g.pushEvent("demo_fail", seat, fmt.Sprintf("%s님 증명 실패: %s", player.Name, message))
 		g.advanceDemo()
 		return nil
 	}
@@ -747,7 +747,7 @@ func (g *RRGame) Demo(seat int, moves []RRMove) error {
 	player.Score++
 	g.LastResult = &RRLastResult{Seat: seat, Name: player.Name, OK: true,
 		Moves: len(moves), Message: message}
-	g.pushEvent("demo_ok", seat, fmt.Sprintf("%s님 증명 성공! %s (%d회, 현재 %d점)",
+	g.pushEvent("demo_ok", seat, fmt.Sprintf("%s님 증명 성공. %s (%d회, 현재 %d점)",
 		player.Name, rrGoalLabel(g.Goal), len(moves), player.Score))
 	g.closeGoal()
 	return nil
@@ -788,7 +788,7 @@ func (g *RRGame) failDemo(seat int, message string) {
 		name = g.Players[seat].Name
 	}
 	g.LastResult = &RRLastResult{Seat: seat, Name: name, OK: false, Moves: 0, Message: message}
-	g.pushEvent("demo_fail", seat, fmt.Sprintf("%s님 — %s", name, message))
+	g.pushEvent("demo_fail", seat, fmt.Sprintf("%s님: %s", name, message))
 	g.advanceDemo()
 }
 
@@ -808,7 +808,7 @@ func (g *RRGame) advanceDemo() {
 // resolveGoal 아무도 못 가져간 목표를 닫는다
 func (g *RRGame) resolveGoal(message string) {
 	g.LastResult = &RRLastResult{Seat: -1, Name: "", OK: false, Moves: 0, Message: message}
-	g.pushEvent("goal_passed", -1, fmt.Sprintf("%d/%d번째 목표 지점 — %s (최소 %d회였습니다)",
+	g.pushEvent("goal_passed", -1, fmt.Sprintf("%d/%d번째 목표 지점: %s (최소 %d회였습니다)",
 		g.GoalIndex+1, RRGoalTotal, message, g.MinMoves))
 	g.closeGoal()
 }
@@ -886,13 +886,13 @@ func (g *RRGame) finish(reason string) {
 		tail = "더 낼 수 있는 목표 지점이 없습니다"
 	}
 
-	message := fmt.Sprintf("%s — 승자 없음", tail)
+	message := fmt.Sprintf("%s: 승자 없음", tail)
 	if len(names) > 0 {
 		best := g.Players[seats[0]].Score
 		if len(names) == 1 {
-			message = fmt.Sprintf("%s — %s님 승리! (목표 토큰 %d개 획득)", tail, names[0], best)
+			message = fmt.Sprintf("%s: %s님 승리 (목표 토큰 %d개 획득)", tail, names[0], best)
 		} else {
-			message = fmt.Sprintf("%s — %d명 공동 승리! (각 목표 토큰 %d개 획득)",
+			message = fmt.Sprintf("%s: %d명 공동 승리 (각 목표 토큰 %d개 획득)",
 				tail, len(names), best)
 		}
 	}

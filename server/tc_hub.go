@@ -484,7 +484,7 @@ func (h *TCHub) handleCallGrand(client *TCClient, msg TCMessage) {
 	if payload.Call {
 		seat := client.Seat
 		h.broadcastEvent(room, TCEventPayload{Kind: "grand", Seat: &seat,
-			Message: fmt.Sprintf("%s 라지티츄 선언!", client.Name)})
+			Message: fmt.Sprintf("%s 라지티츄 선언", client.Name)})
 	}
 	h.broadcastState(room)
 }
@@ -501,7 +501,7 @@ func (h *TCHub) handleCallTichu(client *TCClient) {
 	}
 	seat := client.Seat
 	h.broadcastEvent(room, TCEventPayload{Kind: "tichu", Seat: &seat,
-		Message: fmt.Sprintf("%s 스몰티츄 선언!", client.Name)})
+		Message: fmt.Sprintf("%s 스몰티츄 선언", client.Name)})
 	h.broadcastState(room)
 }
 
@@ -546,10 +546,10 @@ func (h *TCHub) handlePlay(client *TCClient, msg TCMessage) {
 	message := fmt.Sprintf("%s: %s", client.Name, tcComboLabel(res.Combo.Kind))
 	if tcIsBombKind(res.Combo.Kind) {
 		kind = "bomb"
-		message = fmt.Sprintf("%s 폭탄!", client.Name)
+		message = fmt.Sprintf("%s 폭탄", client.Name)
 	} else if res.Dog {
 		kind = "dog"
-		message = fmt.Sprintf("%s 개 — 파트너에게 리드", client.Name)
+		message = fmt.Sprintf("%s 개: 파트너에게 리드", client.Name)
 	}
 	h.broadcastEvent(room, TCEventPayload{Kind: kind, Seat: &seat, Message: message})
 

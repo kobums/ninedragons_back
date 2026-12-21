@@ -421,7 +421,7 @@ func (h *KRHub) startGame(room *krRoom) {
 
 	h.broadcastEvent(room, KREventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 역할 풀은 탐험대 %d·해골 %d 중 %d장을 나눠 가집니다. 자기 손패는 자기만 봅니다",
+			"게임 시작: %d인전, 역할 풀은 탐험대 %d·해골 %d 중 %d장을 나눠 가집니다. 자기 손패는 자기만 봅니다",
 			len(room.Game.Players), pool.Expedition, pool.Skeleton, len(room.Game.Players))})
 	h.afterProgress(room)
 }
@@ -757,7 +757,7 @@ func (h *KRHub) finishGame(room *krRoom) {
 	}
 
 	h.broadcastEvent(room, KREventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — %s의 승리! %s",
+		Message: fmt.Sprintf("게임 종료: %s의 승리. %s",
 			krRoleLabel(result.Winner), result.Message)})
 	// 전원 역할이 공개된 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 kr_game_over 를 보고 스스로 끝난다)

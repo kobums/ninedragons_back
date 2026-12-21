@@ -533,7 +533,7 @@ func (g *MTGame) Play(seat int, card string, jokerCall bool, jokerSuit string) (
 		// 조커 소지자에게만 "조커를 내야 한다"고 안내한다 —
 		// 조커가 없는 사람의 팔로우 위반에 이 문구가 나가면 오도된다
 		if g.JokerCallActive && card != MTJoker && mtHandContains(hand, MTJoker) {
-			return mtPlayStep{}, errors.New("조커콜 — 조커를 내야 합니다")
+			return mtPlayStep{}, errors.New("조커콜: 조커를 내야 합니다")
 		}
 		return mtPlayStep{}, errors.New("리드 문양을 따라야 합니다")
 	}

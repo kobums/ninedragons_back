@@ -420,7 +420,7 @@ func (h *NMHub) startGame(room *nmRoom) {
 	}
 
 	h.broadcastEvent(room, NMEventPayload{Kind: "game_started",
-		Message: fmt.Sprintf("게임 시작 — 총 %d라운드, 소머리를 가장 적게 먹으면 승리!", NMTricks)})
+		Message: fmt.Sprintf("게임 시작: 총 %d라운드, 소머리를 가장 적게 먹으면 승리", NMTricks)})
 	h.announceTrickBegin(room)
 	// 마감 시각을 먼저 세팅해야 첫 스냅샷에 endsAt 이 실린다
 	h.scheduleDeadline(room, nmAfkTimeout)
@@ -430,7 +430,7 @@ func (h *NMHub) startGame(room *nmRoom) {
 // announceTrickBegin 트릭 시작 발표 (동시 선택 안내)
 func (h *NMHub) announceTrickBegin(room *nmRoom) {
 	h.broadcastEvent(room, NMEventPayload{Kind: "trick_begin",
-		Message: fmt.Sprintf("%d번째 라운드 — 전원 카드 1장을 선택하세요", room.Game.Trick)})
+		Message: fmt.Sprintf("%d번째 라운드: 전원 카드 1장을 선택하세요", room.Game.Trick)})
 }
 
 // removeFromLobby 대기실에서 좌석을 비우고 남은 좌석을 앞으로 당긴다
@@ -538,7 +538,7 @@ func (h *NMHub) startReveal(room *nmRoom) {
 	log.Printf("[6님트][공개] game=%s | %d트릭 | %s",
 		game.ID, game.Trick, strings.Join(parts, " · "))
 	h.broadcastEvent(room, NMEventPayload{Kind: "reveal",
-		Message: fmt.Sprintf("전원 선택 완료 — 공개: %s", strings.Join(parts, " · "))})
+		Message: fmt.Sprintf("전원 선택 완료: 공개: %s", strings.Join(parts, " · "))})
 
 	h.scheduleDeadline(room, nmRevealDelay)
 	h.broadcastState(room)
@@ -576,7 +576,7 @@ func (h *NMHub) runPlacements(room *nmRoom) {
 			card := game.Pending[0].Card
 			h.broadcastEvent(room, NMEventPayload{Kind: "choose_row", Seat: &seat,
 				Name: game.Players[seat].Name,
-				Message: fmt.Sprintf("%s님의 %d은(는) 모든 행보다 작습니다 — 가져갈 행을 선택하세요",
+				Message: josaf("%s님의 %d은(는) 모든 행보다 작습니다. 가져갈 행을 선택하세요",
 					game.Players[seat].Name, card)})
 			h.scheduleDeadline(room, nmAfkTimeout)
 			h.broadcastState(room)
@@ -600,7 +600,7 @@ func (h *NMHub) announcePlacement(room *nmRoom, placement *NMPlacement) {
 			game.ID, game.Trick, seat, displayName(name), placement.Card, placement.Row,
 			game.Players[seat].Penalty)
 		h.broadcastEvent(room, NMEventPayload{Kind: "ate", Seat: &seat, Name: name,
-			Message: fmt.Sprintf("%s님이 %d행을 먹었습니다 (누적 소머리 %d) — %d이 새 행이 됩니다",
+			Message: fmt.Sprintf("%s님이 %d행을 먹었습니다 (누적 소머리 %d). %d이 새 행이 됩니다",
 				name, placement.Row+1, game.Players[seat].Penalty, placement.Card)})
 		return
 	}
@@ -806,7 +806,7 @@ func (h *NMHub) finishGame(room *nmRoom) {
 	}
 	h.broadcastEvent(room, NMEventPayload{Kind: "game_over", Seat: &first,
 		Name: strings.Join(winnerNames, ", "),
-		Message: fmt.Sprintf("%s님이 승리했습니다! (소머리 %d개)",
+		Message: fmt.Sprintf("%s님이 승리했습니다 (소머리 %d개)",
 			strings.Join(winnerNames, "님, "), firstPenalty)})
 	// 최종 벌점이 반영된 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 nm_game_over 를 보고 스스로 끝난다)

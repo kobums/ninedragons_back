@@ -111,7 +111,7 @@ func (g *NTGame) Pass(seat int) (*NTActionResult, error) {
 		return nil, err
 	}
 	if p.Chips <= 0 {
-		return nil, errors.New("칩이 없어 패스할 수 없습니다 — 카드를 가져가야 합니다")
+		return nil, errors.New("칩이 없어 패스할 수 없습니다. 카드를 가져가야 합니다")
 	}
 	p.Chips--
 	g.PotChips++

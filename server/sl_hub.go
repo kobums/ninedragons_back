@@ -413,7 +413,7 @@ func (h *SLHub) startGame(room *slRoom) {
 
 	h.broadcastEvent(room, SLEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인전, 공동 창고는 보석 색마다 %d개·황금 %d개입니다. 명성 점수 %d점에 먼저 닿으면 그 라운드까지만 진행합니다",
+			"게임 시작: %d인전, 공동 창고는 보석 색마다 %d개·황금 %d개입니다. 명성 점수 %d점에 먼저 닿으면 그 라운드까지만 진행합니다",
 			n, slBankFor(n), SLGoldCount, SLWinPoints)})
 	h.afterProgress(room)
 }

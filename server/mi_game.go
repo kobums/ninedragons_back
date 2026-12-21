@@ -182,7 +182,7 @@ func (g *MIGame) Start(rng *rand.Rand) error {
 	g.StartedAt = time.Now()
 
 	g.pushEvent("game_started", -1, fmt.Sprintf(
-		"게임 시작 — %d인 협력전, 최종 라운드는 %d 입니다. 말·채팅·손짓 없이 오름차순으로 내세요 (생명 %d, 수리검 %d)",
+		"게임 시작: %d인 협력전, 최종 라운드는 %d 입니다. 말·채팅·손짓 없이 오름차순으로 내세요 (생명 %d, 수리검 %d)",
 		n, g.MaxRound, g.Lives, g.Stars))
 
 	g.BeginRound(rng)
@@ -210,7 +210,7 @@ func (g *MIGame) BeginRound(rng *rand.Rand) {
 
 	g.Phase = MIPhaseReady
 	g.pushEvent("round_ready", -1, fmt.Sprintf(
-		"%d 라운드 — 각자 %d장. 곧 시작합니다", g.Round, g.Round))
+		"%d 라운드: 각자 %d장. 곧 시작합니다", g.Round, g.Round))
 }
 
 // BeginPlaying 카운트다운이 끝나 실제로 낼 수 있게 된다
@@ -219,7 +219,7 @@ func (g *MIGame) BeginPlaying() {
 		return
 	}
 	g.Phase = MIPhasePlaying
-	g.pushEvent("round_start", -1, fmt.Sprintf("%d 라운드 시작 — 지금부터 낼 수 있습니다", g.Round))
+	g.pushEvent("round_start", -1, fmt.Sprintf("%d 라운드 시작: 지금부터 낼 수 있습니다", g.Round))
 }
 
 // Play 카드 내기 — 언제나 자기 최저 카드 한 장이다(카드 지정 없음).
@@ -265,7 +265,7 @@ func (g *MIGame) Play(seat int) error {
 
 	if len(burned) > 0 {
 		g.Lives--
-		message := fmt.Sprintf("%s님이 %d를 냈지만 더 작은 카드가 남아 있었습니다 — %s 소각, 생명 -1 (남은 생명 %d)",
+		message := fmt.Sprintf("%s님이 %d를 냈지만 더 작은 카드가 남아 있었습니다. %s 소각, 생명 -1 (남은 생명 %d)",
 			player.Name, card, miBurnLabel(g.Players, burned), g.Lives)
 		g.LastMistake = &MIMistake{
 			Seat: seat, Played: card,
@@ -298,7 +298,7 @@ func (g *MIGame) AutoAdvance() {
 	g.LastPlayed = card
 	g.Lives--
 
-	message := fmt.Sprintf("아무도 내지 않아 자동으로 진행합니다 — %s님의 %d (생명 -1, 남은 생명 %d)",
+	message := fmt.Sprintf("아무도 내지 않아 자동으로 진행합니다. %s님의 %d (생명 -1, 남은 생명 %d)",
 		player.Name, card, g.Lives)
 	g.LastMistake = &MIMistake{
 		Seat: seat, Played: card,
@@ -338,9 +338,9 @@ func (g *MIGame) completeRound() {
 
 	tail := ""
 	if len(rewards) > 0 {
-		tail = " — 보상 " + strings.Join(rewards, ", ")
+		tail = "보상 " + strings.Join(rewards, ", ")
 	}
-	g.pushEvent("round_clear", -1, fmt.Sprintf("%d 라운드 성공!%s (생명 %d, 수리검 %d)",
+	g.pushEvent("round_clear", -1, fmt.Sprintf("%d 라운드 성공%s (생명 %d, 수리검 %d)",
 		g.Round, tail, g.Lives, g.Stars))
 
 	if g.Round >= g.MaxRound {
@@ -377,7 +377,7 @@ func (g *MIGame) ProposeStar(seat int, now time.Time, window time.Duration) erro
 		Seq:      g.StarSeq,
 	}
 	g.pushEvent("star_proposed", seat, fmt.Sprintf(
-		"%s님이 수리검을 제안했습니다 — 전원 찬성하면 각자 최저 카드 1장을 버립니다 (%.0f초)",
+		"%s님이 수리검을 제안했습니다. 전원 찬성하면 각자 최저 카드 1장을 버립니다 (%.0f초)",
 		g.Players[seat].Name, window.Seconds()))
 
 	// 1인 남은 상황은 없지만(최소 2인), 계약은 지킨다
@@ -416,7 +416,7 @@ func (g *MIGame) DeclineStar(seat int) error {
 	}
 	g.StarVote = nil
 	g.pushEvent("star_declined", seat, fmt.Sprintf(
-		"%s님이 수리검을 거절했습니다 — 제안이 무산됐습니다", g.Players[seat].Name))
+		"%s님이 수리검을 거절했습니다. 제안이 무산됐습니다", g.Players[seat].Name))
 	return nil
 }
 
@@ -461,7 +461,7 @@ func (g *MIGame) resolveStar() {
 
 	sort.Slice(revealed, func(i, j int) bool { return revealed[i].Card < revealed[j].Card })
 	g.pushEvent("star_used", -1, fmt.Sprintf(
-		"수리검 발동! 전원이 최저 카드를 버렸습니다 — %s (남은 수리검 %d)",
+		"수리검 발동. 전원이 최저 카드를 버렸습니다. %s (남은 수리검 %d)",
 		miBurnLabel(g.Players, revealed), g.Stars))
 
 	g.settle()
@@ -486,12 +486,12 @@ func (g *MIGame) finish(cleared bool, reason string) {
 	var message string
 	switch {
 	case cleared:
-		message = fmt.Sprintf("최종 %d 라운드까지 완주했습니다 — 클리어! (남은 생명 %d, 수리검 %d)",
+		message = fmt.Sprintf("최종 %d 라운드까지 완주했습니다. 클리어 (남은 생명 %d, 수리검 %d)",
 			g.MaxRound, g.Lives, g.Stars)
 	case reason == "time_up":
-		message = fmt.Sprintf("제한 시간이 끝났습니다 — %d/%d 라운드에서 종료", g.Round, g.MaxRound)
+		message = fmt.Sprintf("제한 시간이 끝났습니다. %d/%d 라운드에서 종료", g.Round, g.MaxRound)
 	default:
-		message = fmt.Sprintf("생명이 모두 떨어졌습니다 — %d/%d 라운드에서 실패", g.Round, g.MaxRound)
+		message = fmt.Sprintf("생명이 모두 떨어졌습니다. %d/%d 라운드에서 실패", g.Round, g.MaxRound)
 	}
 
 	g.Result = &MIResult{Cleared: cleared, Round: g.Round, Message: message}

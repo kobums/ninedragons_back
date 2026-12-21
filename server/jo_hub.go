@@ -435,7 +435,7 @@ func (h *JOHub) startGame(room *joRoom) {
 
 	h.broadcastEvent(room, JOEventPayload{Kind: "game_started",
 		Message: fmt.Sprintf(
-			"게임 시작 — %d인 협력전, 총 %d라운드입니다. 겹친 단서는 전부 지워지니 남들과 다른 단어를 노리세요",
+			"게임 시작: %d인 협력전, 총 %d라운드입니다. 겹친 단서는 전부 지워지니 남들과 다른 단어를 노리세요",
 			len(room.Game.Players), room.Game.TotalRounds)})
 	h.afterProgress(room)
 }
@@ -855,7 +855,7 @@ func (h *JOHub) finishGame(room *joRoom) {
 	}
 
 	h.broadcastEvent(room, JOEventPayload{Kind: "game_over",
-		Message: fmt.Sprintf("게임 종료 — 총점 %d/%d. %s", game.Score, game.TotalRounds, message)})
+		Message: fmt.Sprintf("게임 종료: 총점 %d/%d. %s", game.Score, game.TotalRounds, message)})
 	// 최종 스냅샷을 먼저 보낸 뒤 종료를 알린다
 	// (봇 러너는 jo_game_over 를 보고 스스로 끝난다)
 	h.broadcastState(room)

@@ -243,7 +243,7 @@ func (g *BGGame) flip(seat int, reason string) BGCard {
 		return BGCard{}
 	}
 	g.toDiscard(c)
-	g.emit("flip", seat, fmt.Sprintf("%s 판정 — %s", reason, bgCardText(c)))
+	g.emit("flip", seat, fmt.Sprintf("%s 판정: %s", reason, bgCardText(c)))
 	return c
 }
 
@@ -500,7 +500,7 @@ func (g *BGGame) Start(rng *rand.Rand) error {
 	g.Ready = true
 	g.StartedAt = time.Now()
 	g.emit("game_started", sheriff, fmt.Sprintf(
-		"%d인전 시작 — 보안관은 %s님입니다. 무법자 %d명과 배신자 1명이 숨어 있습니다",
+		"%d인전 시작: 보안관은 %s님입니다. 무법자 %d명과 배신자 1명이 숨어 있습니다",
 		n, g.Players[sheriff].Name, bgCountRole(setup, BGRoleOutlaw)))
 	g.startTurn()
 	return nil
@@ -1226,7 +1226,7 @@ func (g *BGGame) eliminate(p *BGPlayer, bySeat int) {
 		g.Pending.Queue = q
 	}
 
-	g.emit("eliminated", p.Seat, fmt.Sprintf("%s님이 탈락했습니다 — 정체는 %s였습니다",
+	g.emit("eliminated", p.Seat, fmt.Sprintf("%s님이 탈락했습니다. 정체는 %s였습니다",
 		p.Name, bgRoleLabel(p.Role)))
 
 	killer := g.player(bySeat)
@@ -1275,16 +1275,16 @@ func (g *BGGame) checkGameOver() {
 	if !sheriffAlive {
 		if len(alive) == 1 && g.Players[alive[0]].Role == BGRoleRenegade {
 			g.finish("renegade", []BGRole{BGRoleRenegade},
-				"보안관이 쓰러지고 배신자만 살아남았습니다 — 배신자 승리")
+				"보안관이 쓰러지고 배신자만 살아남았습니다. 배신자 승리")
 			return
 		}
 		g.finish("outlaw", []BGRole{BGRoleOutlaw},
-			"보안관이 쓰러졌습니다 — 무법자 승리")
+			"보안관이 쓰러졌습니다. 무법자 승리")
 		return
 	}
 	if badAlive == 0 {
 		g.finish("sheriff", []BGRole{BGRoleSheriff, BGRoleDeputy},
-			"무법자와 배신자가 모두 쓰러졌습니다 — 보안관 진영 승리")
+			"무법자와 배신자가 모두 쓰러졌습니다. 보안관 진영 승리")
 	}
 }
 

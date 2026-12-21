@@ -417,7 +417,7 @@ func (h *YTHub) startGame(room *ytRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, YTEventPayload{Kind: "game_started", Seat: &first,
 		Name:    room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님 선공", room.Game.Players[first].Name)})
+		Message: fmt.Sprintf("게임 시작: %s님 선공", room.Game.Players[first].Name)})
 	h.broadcastState(room)
 }
 
@@ -505,7 +505,7 @@ func (h *YTHub) handleRoll(client *YTClient, msg YTMessage) {
 	log.Printf("[요트][굴림] game=%s | %d라운드 | seat%d=%s | %s (남은 %d회)",
 		game.ID, game.Round, seat, displayName(client.Name), ytDiceString(game.Dice), game.RollsLeft)
 	h.broadcastEvent(room, YTEventPayload{Kind: "roll", Seat: &seat, Name: client.Name,
-		Message: fmt.Sprintf("%s님이 주사위를 굴렸습니다 — %s (남은 굴림 %d회)",
+		Message: fmt.Sprintf("%s님이 주사위를 굴렸습니다. %s (남은 굴림 %d회)",
 			client.Name, ytDiceString(game.Dice), game.RollsLeft)})
 	h.broadcastState(room)
 }
@@ -701,10 +701,10 @@ func (h *YTHub) finishGame(room *ytRoom) {
 
 	message := ""
 	if len(game.WinnerSeats) == 1 {
-		message = fmt.Sprintf("%s님이 %d점으로 승리했습니다!",
+		message = fmt.Sprintf("%s님이 %d점으로 승리했습니다",
 			winnerNames[0], totals[game.WinnerSeats[0]])
 	} else {
-		message = fmt.Sprintf("%s님이 %d점으로 공동 승리했습니다!",
+		message = fmt.Sprintf("%s님이 %d점으로 공동 승리했습니다",
 			strings.Join(winnerNames, "님, "), totals[game.WinnerSeats[0]])
 	}
 	first := game.WinnerSeats[0]

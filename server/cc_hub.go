@@ -421,7 +421,7 @@ func (h *CCHub) startGame(room *ccRoom) {
 	first := room.Game.CurrentSeat
 	h.broadcastEvent(room, CCEventPayload{Kind: "game_started", Seat: &first,
 		Name: room.Game.Players[first].Name,
-		Message: fmt.Sprintf("게임 시작 — %s님부터 (말 %d개, 다리 %d칸, %d개 먼저 통과 승)",
+		Message: fmt.Sprintf("게임 시작: %s님부터 (말 %d개, 다리 %d칸, %d개 먼저 통과 승)",
 			room.Game.Players[first].Name, CCPawns, CCBridgeLen, CCWinCrossed)})
 	h.afterProgress(room)
 }
@@ -719,9 +719,9 @@ func (h *CCHub) finishGame(room *ccRoom) {
 		names = append(names, displayName(p.Name))
 	}
 
-	message := fmt.Sprintf("%s님이 말 %d개를 먼저 통과시켜 승리했습니다!", winnerName, CCWinCrossed)
+	message := fmt.Sprintf("%s님이 말 %d개를 먼저 통과시켜 승리했습니다", winnerName, CCWinCrossed)
 	if game.EndReason == "most_crossed" {
-		message = fmt.Sprintf("전원 탈락 — 통과 %d개로 %s님이 승리했습니다!",
+		message = fmt.Sprintf("전원 탈락: 통과 %d개로 %s님이 승리했습니다",
 			game.Players[winner].Crossed, winnerName)
 	}
 	h.broadcastEvent(room, CCEventPayload{Kind: "game_over", Seat: &winner,

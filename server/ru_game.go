@@ -199,7 +199,7 @@ func (g *RUGame) Start(rng *rand.Rand) error {
 	g.Phase = RUPhaseTurn
 	g.StateSeq++
 	g.emit("started", g.CurrentSeat, fmt.Sprintf(
-		"게임 시작 — 각자 타일 %d개로 시작합니다. 타일더미 %d개. %s님부터 시작합니다",
+		"게임 시작: 각자 타일 %d개로 시작합니다. 타일더미 %d개. %s님부터 시작합니다",
 		RUStartRack, len(g.Pool), g.Players[g.CurrentSeat].Name))
 	return nil
 }

@@ -152,7 +152,7 @@ func (g *BZGame) Start(rng *rand.Rand) error {
 
 	g.CurrentSeat = rng.Intn(n)
 	g.emit("game_started", g.CurrentSeat, fmt.Sprintf(
-		"게임 시작 — 각자 손패 %d장과 콩밭 %d개로 시작합니다. 덱 %d장 · %d번째 소진에서 종료. %s님부터 시작합니다",
+		"게임 시작: 각자 손패 %d장과 콩밭 %d개로 시작합니다. 덱 %d장 · %d번째 소진에서 종료. %s님부터 시작합니다",
 		BZStartHand, BZStartFields, len(g.Deck), g.EndCycle, g.Players[g.CurrentSeat].Name))
 	g.beginPlantPhase()
 	return nil
@@ -404,7 +404,7 @@ func (g *BZGame) Plant(seat int, second bool) error {
 	sim := append([]BZField{}, p.Fields...)
 	idx0, ok := bzPlantTarget(sim, p.Hand[0])
 	if !ok {
-		return errors.New("빈 밭도 맞는 밭도 없습니다 — 먼저 밭 하나를 수확해 자리를 만드세요")
+		return errors.New("빈 밭도 맞는 밭도 없습니다. 먼저 밭 하나를 수확해 자리를 만드세요")
 	}
 	sim[idx0] = BZField{Bean: p.Hand[0], Count: sim[idx0].Count + 1}
 
@@ -413,7 +413,7 @@ func (g *BZGame) Plant(seat int, second bool) error {
 	if plantSecond {
 		idx1, ok = bzPlantTarget(sim, p.Hand[1])
 		if !ok {
-			return errors.New("두 번째 카드를 놓을 밭이 없습니다 — 먼저 밭 하나를 수확하세요")
+			return errors.New("두 번째 카드를 놓을 밭이 없습니다. 먼저 밭 하나를 수확하세요")
 		}
 	}
 
@@ -425,7 +425,7 @@ func (g *BZGame) Plant(seat int, second bool) error {
 		planted = append(planted, fmt.Sprintf("%s(%d번 밭)", bzName(bean1), idx1+1))
 	}
 
-	msg := fmt.Sprintf("%s님이 %s을(를) 심었습니다", p.Name, strings.Join(planted, " · "))
+	msg := josaf("%s님이 %s을(를) 심었습니다", p.Name, strings.Join(planted, " · "))
 	g.emit("plant", seat, msg)
 	g.setLastAction(seat, msg)
 
@@ -678,8 +678,8 @@ func (g *BZGame) closeTrade() {
 	cur := g.Players[g.CurrentSeat]
 	if len(g.Flipped) > 0 {
 		cur.Pending = append(cur.Pending, g.Flipped...)
-		g.emit("trade_end", g.CurrentSeat, fmt.Sprintf(
-			"거래 마감 — 남은 공개 카드 %s은(는) %s님이 심습니다",
+		g.emit("trade_end", g.CurrentSeat, josaf(
+			"거래 마감: 남은 공개 카드 %s은(는) %s님이 심습니다",
 			bzBeanList(g.Flipped), cur.Name))
 		g.Flipped = []BZBean{}
 	} else {
@@ -737,7 +737,7 @@ func (g *BZGame) PlantReceived(seat, cardIndex, field int) error {
 	p.Pending = append(p.Pending[:cardIndex], p.Pending[cardIndex+1:]...)
 	g.plantInto(seat, field, bean)
 
-	msg := fmt.Sprintf("%s님이 받은 %s을(를) %d번 밭에 심었습니다",
+	msg := josaf("%s님이 받은 %s을(를) %d번 밭에 심었습니다",
 		p.Name, bzName(bean), field+1)
 	g.emit("plant_received", seat, msg)
 	g.setLastAction(seat, msg)
@@ -825,7 +825,7 @@ func (g *BZGame) ForcePlant() {
 	bean := p.Hand[0]
 	p.Hand = p.Hand[1:]
 	g.autoPlantOne(seat, bean)
-	msg := fmt.Sprintf("%s님이 자동으로 %s을(를) 심었습니다", p.Name, bzName(bean))
+	msg := josaf("%s님이 자동으로 %s을(를) 심었습니다", p.Name, bzName(bean))
 	g.emit("plant", seat, msg)
 	g.setLastAction(seat, msg)
 	g.beginTradePhase()
@@ -912,10 +912,10 @@ func (g *BZGame) settle(reason string) {
 		}
 	}
 
-	msg := fmt.Sprintf("정산 완료 — %s님이 금화 %d개로 승리했습니다",
+	msg := fmt.Sprintf("정산 완료: %s님이 금화 %d개로 승리했습니다",
 		strings.Join(winnerNames, "·"), bestCoins)
 	if len(winnerNames) > 1 {
-		msg = fmt.Sprintf("정산 완료 — %s님이 금화 %d개로 공동 승리했습니다",
+		msg = fmt.Sprintf("정산 완료: %s님이 금화 %d개로 공동 승리했습니다",
 			strings.Join(winnerNames, "·"), bestCoins)
 	}
 	if reason != "" {

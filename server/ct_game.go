@@ -198,7 +198,7 @@ func (g *CTGame) startRound() {
 
 	crown := g.Players[g.CrownSeat]
 	g.emit("round_start", -1, fmt.Sprintf(
-		"%d라운드 직업 선택 — 왕관은 %s님에게 있습니다%s",
+		"%d라운드 직업 선택: 왕관은 %s님에게 있습니다%s",
 		g.Round, crown.Name, ctFaceUpText(g.FaceUp)))
 }
 
@@ -297,7 +297,7 @@ func (g *CTGame) PickRole(seat, role int) error {
 	g.RolePool = []int{}
 	g.CurrentSeat = -1
 	g.CallingRole = 0
-	g.emit("calling_start", -1, "직업 선택이 끝났습니다 — 1번부터 순서대로 부릅니다")
+	g.emit("calling_start", -1, "직업 선택이 끝났습니다. 1번부터 순서대로 부릅니다")
 	g.callNext()
 	return nil
 }
@@ -334,13 +334,13 @@ func (g *CTGame) callNext() {
 		if g.KilledRole == role {
 			p.Killed = true
 			g.note(seat, "killed", fmt.Sprintf(
-				"%d번 %s — %s님이 암살당해 이번 차례를 건너뜁니다",
+				"%d번 %s: %s님이 암살당해 이번 차례를 건너뜁니다",
 				role, ctRoleName(role), p.Name))
 			continue
 		}
 
 		g.emit("role_revealed", seat, fmt.Sprintf(
-			"%d번 %s — %s님의 차례입니다", role, ctRoleName(role), p.Name))
+			"%d번 %s: %s님의 차례입니다", role, ctRoleName(role), p.Name))
 
 		if g.RobbedRole == role && g.ThiefSeat >= 0 && g.ThiefSeat != seat {
 			thief := g.Players[g.ThiefSeat]
@@ -349,7 +349,7 @@ func (g *CTGame) callNext() {
 			thief.Gold += stolen
 			p.Robbed = true
 			g.emit("robbed", seat, fmt.Sprintf(
-				"도둑이 %s를 노렸습니다 — %s님의 금화 %d개가 %s님에게 넘어갑니다",
+				"도둑이 %s를 노렸습니다. %s님의 금화 %d개가 %s님에게 넘어갑니다",
 				ctRoleName(role), p.Name, stolen, thief.Name))
 		}
 
@@ -371,12 +371,12 @@ func (g *CTGame) beginTurn(p *CTPlayer, role int) {
 	case CTRoleMerchant:
 		p.Gold += CTMerchantGold
 		g.emit("ability", p.Seat, fmt.Sprintf(
-			"상인 능력 — %s님이 금화 %d개를 더 받습니다", p.Name, CTMerchantGold))
+			"상인 능력: %s님이 금화 %d개를 더 받습니다", p.Name, CTMerchantGold))
 	case CTRoleArchitect:
 		drawn := g.drawCards(CTArchitectDraw)
 		p.Hand = append(p.Hand, drawn...)
 		g.emit("ability", p.Seat, fmt.Sprintf(
-			"건축가 능력 — %s님이 건물 카드 %d장을 더 뽑고 이 차례에 %d채까지 지을 수 있습니다",
+			"건축가 능력: %s님이 건물 카드 %d장을 더 뽑고 이 차례에 %d채까지 지을 수 있습니다",
 			p.Name, len(drawn), CTBuildsArchitect))
 	}
 
@@ -384,7 +384,7 @@ func (g *CTGame) beginTurn(p *CTPlayer, role int) {
 		if n := ctCountColor(p.Built, color); n > 0 {
 			p.Gold += n
 			g.emit("income", p.Seat, fmt.Sprintf(
-				"%s 수입 — %s님이 %s 건물 %d채로 금화 %d개를 받습니다",
+				"%s 수입: %s님이 %s 건물 %d채로 금화 %d개를 받습니다",
 				ctRoleName(role), p.Name, ctColorLabel(color), n, n))
 		}
 	}
@@ -466,7 +466,7 @@ func (g *CTGame) Gather(seat int, kind string) error {
 			p.Draw = drawn
 			g.Phase = CTPhaseKeepCard
 			g.note(seat, "gather", fmt.Sprintf(
-				"%s님이 건물 카드 %d장을 뽑았습니다 — 1장만 남깁니다", p.Name, len(drawn)))
+				"%s님이 건물 카드 %d장을 뽑았습니다. 1장만 남깁니다", p.Name, len(drawn)))
 		}
 		g.StateSeq++
 		return nil
@@ -547,7 +547,7 @@ func (g *CTGame) Build(seat, cardID int) error {
 	}
 	card := p.Hand[idx]
 	if ctHasName(p.Built, card.Name) {
-		return fmt.Errorf("%s은(는) 이미 지었습니다", card.Name)
+		return fmt.Errorf("%s", josaf("%s은(는) 이미 지었습니다", card.Name))
 	}
 	if p.Gold < card.Cost {
 		return fmt.Errorf("금화가 %d개 모자랍니다", card.Cost-p.Gold)
@@ -558,7 +558,7 @@ func (g *CTGame) Build(seat, cardID int) error {
 	p.Built = append(p.Built, card)
 	g.BuildsLeft--
 
-	g.note(seat, "built", fmt.Sprintf("%s님이 %s %s(%d)을(를) 지었습니다 (%d채)",
+	g.note(seat, "built", josaf("%s님이 %s %s(%d)을(를) 지었습니다 (%d채)",
 		p.Name, ctColorLabel(card.Color), card.Name, card.Cost, len(p.Built)))
 
 	if len(p.Built) >= CTBuildTarget && p.CompletedRound == 0 {
@@ -567,7 +567,7 @@ func (g *CTGame) Build(seat, cardID int) error {
 			g.FirstCompleteSeat = seat
 			g.LastRound = true
 			g.emit("last_round", seat, fmt.Sprintf(
-				"%s님이 건물 %d채를 가장 먼저 완성했습니다 — 이번 라운드까지만 진행합니다",
+				"%s님이 건물 %d채를 가장 먼저 완성했습니다. 이번 라운드까지만 진행합니다",
 				p.Name, CTBuildTarget))
 		} else {
 			g.emit("completed", seat, fmt.Sprintf(
@@ -766,7 +766,7 @@ func (g *CTGame) useWarlord(p *CTPlayer, payload CTAbilityPayload) error {
 	p.Gold -= cost
 	other.Built = append(other.Built[:idx], other.Built[idx+1:]...)
 	g.deckPut(card)
-	g.note(p.Seat, "destroyed", fmt.Sprintf(
+	g.note(p.Seat, "destroyed", josaf(
 		"장군 %s님이 금화 %d개를 내고 %s님의 %s %s(%d)을(를) 파괴했습니다",
 		p.Name, cost, other.Name, ctColorLabel(card.Color), card.Name, card.Cost))
 	return nil
@@ -870,10 +870,10 @@ func (g *CTGame) finish(reason string) {
 		}
 	}
 
-	msg := fmt.Sprintf("%s — %s님이 승점 %d점으로 승리했습니다",
+	msg := fmt.Sprintf("%s: %s님이 승점 %d점으로 승리했습니다",
 		reason, strings.Join(names, "·"), bestScore)
 	if len(seats) > 1 {
-		msg = fmt.Sprintf("%s — %s님이 승점 %d점·건물 %d채로 공동 승리했습니다",
+		msg = fmt.Sprintf("%s: %s님이 승점 %d점·건물 %d채로 공동 승리했습니다",
 			reason, strings.Join(names, "·"), bestScore, mostBuilt)
 	}
 	g.Result = &CTResult{
