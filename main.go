@@ -58,6 +58,7 @@ func main() {
 	ruHub := server.NewRUHub()
 	bzHub := server.NewBZHub()
 	ckHub := server.NewCKHub()
+	ocHub := server.NewOCHub()
 	smHub := server.NewSMHub()
 	rvHub := server.NewRVHub()
 
@@ -163,6 +164,8 @@ func main() {
 			func(w http.ResponseWriter, r *http.Request) { server.ServeRVWs(rvHub, w, r) }},
 		{"Samok", "/ws/samok", smHub.Run,
 			func(w http.ResponseWriter, r *http.Request) { server.ServeSMWs(smHub, w, r) }},
+		{"OneCard", "/ws/onecard", ocHub.Run,
+			func(w http.ResponseWriter, r *http.Request) { server.ServeOCWs(ocHub, w, r) }},
 		{"Checkers", "/ws/checkers", ckHub.Run,
 			func(w http.ResponseWriter, r *http.Request) { server.ServeCKWs(ckHub, w, r) }},
 	}
