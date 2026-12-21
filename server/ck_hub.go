@@ -351,6 +351,18 @@ func (h *CKHub) broadcastEvent(room *ckRoom, event CKEventPayload) {
 	h.broadcastToRoom(room, CKMessage{Type: CKMsgEvent, Payload: event})
 }
 
+// ckGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func ckGameOverPayload(game *CKGame) CKGameOverPayload {
+	blackCount, whiteCount := ckCount(&game.Board)
+	return CKGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		BlackCount: blackCount,
+		WhiteCount: whiteCount,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *CKHub) finishIfOver(room *ckRoom) {
 	game := room.Game
@@ -359,7 +371,6 @@ func (h *CKHub) finishIfOver(room *ckRoom) {
 	}
 
 	winnerName := game.Names[game.Winner]
-	blackCount, whiteCount := ckCount(&game.Board)
 
 	switch {
 	case game.Winner == "":
@@ -385,14 +396,8 @@ func (h *CKHub) finishIfOver(room *ckRoom) {
 	}
 
 	h.broadcastToRoom(room, CKMessage{
-		Type: CKMsgGameOver,
-		Payload: CKGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			BlackCount: blackCount,
-			WhiteCount: whiteCount,
-		},
+		Type:    CKMsgGameOver,
+		Payload: ckGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -613,6 +618,8 @@ func (h *CKHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리 (결과 화면은 프론트가 유지)
 		h.sendToClient(opponent, CKMessage{Type: CKMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -629,15 +636,33 @@ func (h *CKHub) handleRejoin(client *CKClient, msg CKMessage) {
 	var payload CKRejoinGamePayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
+
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, CKMessage{Type: CKMsgSessionExpired})
 		return
 	}
 
 	room := h.rooms[old.GameID]
-	if room == nil || !room.Game.Ready {
+	if room == nil {
 		h.drop(payload.SessionID)
+		h.sendToClient(client, CKMessage{Type: CKMsgSessionExpired})
+		return
+	}
+	if !room.Game.Ready {
+		// 상대를 기다리던 방: 옛 연결을 끊긴 것으로 처리해 방을 정리하고, 새 연결은 처음부터 다시 입장시킨다.
+		// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+		h.handleDisconnect(old)
+		old.SessionID = ""
+		old.GameID = ""
+		if old.Connected {
+			old.Conn.Close()
+		}
 		h.sendToClient(client, CKMessage{Type: CKMsgSessionExpired})
 		return
 	}
@@ -670,6 +695,10 @@ func (h *CKHub) handleRejoin(client *CKClient, msg CKMessage) {
 		Type:    CKMsgGameState,
 		Payload: h.buildCKState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == CKPhaseGameOver {
+		h.sendToClient(client, CKMessage{Type: CKMsgGameOver, Payload: ckGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================

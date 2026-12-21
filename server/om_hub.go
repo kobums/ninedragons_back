@@ -324,6 +324,20 @@ func (h *OMHub) broadcastEvent(room *omRoom, event OMEventPayload) {
 	h.broadcastToRoom(room, OMMessage{Type: OMMsgEvent, Payload: event})
 }
 
+// omGameOverPayload 종료 통보에 싣는 결과. 종료할 때와, 끝난 판에 재접속했을 때 쓴다.
+func omGameOverPayload(game *OMGame) OMGameOverPayload {
+	line := game.WinLine
+	if line == nil {
+		line = []OMCell{}
+	}
+	return OMGameOverPayload{
+		Winner:     game.Winner,
+		WinnerName: game.Names[game.Winner],
+		Reason:     game.EndReason,
+		Line:       line,
+	}
+}
+
 // finishIfOver 게임이 끝났으면 결과를 알리고 재대결 창을 연다
 func (h *OMHub) finishIfOver(room *omRoom) {
 	game := room.Game
@@ -331,10 +345,6 @@ func (h *OMHub) finishIfOver(room *omRoom) {
 		return
 	}
 
-	line := game.WinLine
-	if line == nil {
-		line = []OMCell{}
-	}
 	winnerName := game.Names[game.Winner]
 
 	if game.Winner != "" {
@@ -353,13 +363,8 @@ func (h *OMHub) finishIfOver(room *omRoom) {
 	}
 
 	h.broadcastToRoom(room, OMMessage{
-		Type: OMMsgGameOver,
-		Payload: OMGameOverPayload{
-			Winner:     game.Winner,
-			WinnerName: winnerName,
-			Reason:     game.EndReason,
-			Line:       line,
-		},
+		Type:    OMMsgGameOver,
+		Payload: omGameOverPayload(game),
 	})
 
 	h.recordResult(room)
@@ -582,6 +587,8 @@ func (h *OMHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리 (결과 화면은 프론트가 유지)
 		h.sendToClient(opponent, OMMessage{Type: OMMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -598,15 +605,33 @@ func (h *OMHub) handleRejoin(client *OMClient, msg OMMessage) {
 	var payload OMRejoinGamePayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 이미 자리에 앉은 연결은 다른 세션을 이어받을 수 없다.
+	// 재접속은 새로 열린 연결이 처음에 한 번 보내는 요청이다.
+	if client.SessionID != "" || client.GameID != "" {
+		return
+	}
+
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, OMMessage{Type: OMMsgSessionExpired})
 		return
 	}
 
 	room := h.rooms[old.GameID]
-	if room == nil || !room.Game.Ready {
+	if room == nil {
 		h.drop(payload.SessionID)
+		h.sendToClient(client, OMMessage{Type: OMMsgSessionExpired})
+		return
+	}
+	if !room.Game.Ready {
+		// 상대를 기다리던 방: 옛 연결을 끊긴 것으로 처리해 방을 정리하고, 새 연결은 처음부터 다시 입장시킨다.
+		// 세션만 지우면 주인 없는 대기방이 남아 다음 입장자가 빈자리와 짝지어진다.
+		h.handleDisconnect(old)
+		old.SessionID = ""
+		old.GameID = ""
+		if old.Connected {
+			old.Conn.Close()
+		}
 		h.sendToClient(client, OMMessage{Type: OMMsgSessionExpired})
 		return
 	}
@@ -639,6 +664,10 @@ func (h *OMHub) handleRejoin(client *OMClient, msg OMMessage) {
 		Type:    OMMsgGameState,
 		Payload: h.buildOMState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if room.Game.Phase == OMPhaseGameOver {
+		h.sendToClient(client, OMMessage{Type: OMMsgGameOver, Payload: omGameOverPayload(room.Game)})
+	}
 }
 
 // ==================== 라벨 / 전송 ====================
