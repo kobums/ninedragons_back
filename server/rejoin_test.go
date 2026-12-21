@@ -25,7 +25,7 @@ type rawEnvelope struct {
 
 type rejoinHub struct {
 	name      string
-	handler   func() http.HandlerFunc
+	handler   func(grace time.Duration) http.HandlerFunc
 	joinType  string
 	rejoin    string
 	stateType string
@@ -34,253 +34,303 @@ type rejoinHub struct {
 }
 
 var rejoinHubs = []rejoinHub{
-	{"av", func() http.HandlerFunc {
+	{"av", func(grace time.Duration) http.HandlerFunc {
 		h := NewAVHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeAVWs(h, w, r) }
 	}, string(AVMsgJoinGame), string(AVMsgRejoin), string(AVMsgGameState), false},
-	{"az", func() http.HandlerFunc {
+	{"az", func(grace time.Duration) http.HandlerFunc {
 		h := NewAZHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeAZWs(h, w, r) }
 	}, string(AZMsgJoinGame), string(AZMsgRejoin), string(AZMsgGameState), false},
-	{"bg", func() http.HandlerFunc {
+	{"bg", func(grace time.Duration) http.HandlerFunc {
 		h := NewBGHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeBGWs(h, w, r) }
 	}, string(BGMsgJoinGame), string(BGMsgRejoin), string(BGMsgGameState), false},
-	{"bz", func() http.HandlerFunc {
+	{"bz", func(grace time.Duration) http.HandlerFunc {
 		h := NewBZHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeBZWs(h, w, r) }
 	}, string(BZMsgJoinGame), string(BZMsgRejoin), string(BZMsgGameState), false},
-	{"cc", func() http.HandlerFunc {
+	{"cc", func(grace time.Duration) http.HandlerFunc {
 		h := NewCCHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCCWs(h, w, r) }
 	}, string(CCMsgJoinGame), string(CCMsgRejoin), string(CCMsgGameState), false},
-	{"ck", func() http.HandlerFunc {
+	{"ck", func(grace time.Duration) http.HandlerFunc {
 		h := NewCKHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCKWs(h, w, r) }
 	}, string(CKMsgJoinGame), string(CKMsgRejoinGame), string(CKMsgGameState), true},
-	{"cn", func() http.HandlerFunc {
+	{"cn", func(grace time.Duration) http.HandlerFunc {
 		h := NewCNHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCNWs(h, w, r) }
 	}, string(CNMsgJoinGame), string(CNMsgRejoin), string(CNMsgGameState), false},
-	{"cp", func() http.HandlerFunc {
+	{"cp", func(grace time.Duration) http.HandlerFunc {
 		h := NewCPHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCPWs(h, w, r) }
 	}, string(CPMsgJoinGame), string(CPMsgRejoin), string(CPMsgGameState), false},
-	{"cr", func() http.HandlerFunc {
+	{"cr", func(grace time.Duration) http.HandlerFunc {
 		h := NewCRHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCRWs(h, w, r) }
 	}, string(CRMsgJoinGame), string(CRMsgRejoin), string(CRMsgGameState), false},
-	{"cs", func() http.HandlerFunc {
+	{"cs", func(grace time.Duration) http.HandlerFunc {
 		h := NewCSHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCSWs(h, w, r) }
 	}, string(CSMsgJoinGame), string(CSMsgRejoinGame), string(CSMsgGameState), true},
-	{"ct", func() http.HandlerFunc {
+	{"ct", func(grace time.Duration) http.HandlerFunc {
 		h := NewCTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCTWs(h, w, r) }
 	}, string(CTMsgJoinGame), string(CTMsgRejoin), string(CTMsgGameState), false},
-	{"cw", func() http.HandlerFunc {
+	{"cw", func(grace time.Duration) http.HandlerFunc {
 		h := NewCWHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeCWWs(h, w, r) }
 	}, string(CWMsgJoinGame), string(CWMsgRejoin), string(CWMsgGameState), false},
-	{"dm", func() http.HandlerFunc {
+	{"dm", func(grace time.Duration) http.HandlerFunc {
 		h := NewDMHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeDMWs(h, w, r) }
 	}, string(DMMsgJoinGame), string(DMMsgRejoin), string(DMMsgGameState), false},
-	{"dv", func() http.HandlerFunc {
+	{"dv", func(grace time.Duration) http.HandlerFunc {
 		h := NewDVHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeDVWs(h, w, r) }
 	}, string(DVMsgJoinLobby), string(DVMsgRejoinGame), string(DVMsgLobbyState), false},
-	{"ek", func() http.HandlerFunc {
+	{"ek", func(grace time.Duration) http.HandlerFunc {
 		h := NewEKHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeEKWs(h, w, r) }
 	}, string(EKMsgJoinGame), string(EKMsgRejoin), string(EKMsgGameState), false},
-	{"gs", func() http.HandlerFunc {
+	{"gs", func(grace time.Duration) http.HandlerFunc {
 		h := NewGSHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeGSWs(h, w, r) }
 	}, string(GSMsgJoinGame), string(GSMsgRejoinGame), string(GSMsgGameState), true},
-	{"nd", func() http.HandlerFunc {
+	{"nd", func(grace time.Duration) http.HandlerFunc {
 		h := NewHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeWs(h, w, r) }
 	}, string(MsgJoinGame), string(MsgRejoinGame), string(MsgGameState), true},
-	{"id", func() http.HandlerFunc {
+	{"id", func(grace time.Duration) http.HandlerFunc {
 		h := NewIDHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeIDWs(h, w, r) }
 	}, string(IDMsgJoinGame), string(IDMsgRejoin), string(IDMsgGameState), false},
-	{"ip", func() http.HandlerFunc {
+	{"ip", func(grace time.Duration) http.HandlerFunc {
 		h := NewIPHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeIPWs(h, w, r) }
 	}, string(IPMsgJoinGame), string(IPMsgRejoin), string(IPMsgGameState), false},
-	{"jh", func() http.HandlerFunc {
+	{"jh", func(grace time.Duration) http.HandlerFunc {
 		h := NewJHHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeJHWs(h, w, r) }
 	}, string(JHMsgJoinGame), string(JHMsgRejoinGame), string(JHMsgGameState), true},
-	{"jo", func() http.HandlerFunc {
+	{"jo", func(grace time.Duration) http.HandlerFunc {
 		h := NewJOHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeJOWs(h, w, r) }
 	}, string(JOMsgJoinGame), string(JOMsgRejoin), string(JOMsgGameState), false},
-	{"kg", func() http.HandlerFunc {
+	{"kg", func(grace time.Duration) http.HandlerFunc {
 		h := NewKGHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeKGWs(h, w, r) }
 	}, string(KGMsgJoinGame), string(KGMsgRejoin), string(KGMsgGameState), false},
-	{"kr", func() http.HandlerFunc {
+	{"kr", func(grace time.Duration) http.HandlerFunc {
 		h := NewKRHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeKRWs(h, w, r) }
 	}, string(KRMsgJoinGame), string(KRMsgRejoin), string(KRMsgGameState), false},
-	{"lc", func() http.HandlerFunc {
+	{"lc", func(grace time.Duration) http.HandlerFunc {
 		h := NewLCHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeLCWs(h, w, r) }
 	}, string(LCMsgJoinGame), string(LCMsgRejoinGame), string(LCMsgGameState), true},
-	{"lv", func() http.HandlerFunc {
+	{"lv", func(grace time.Duration) http.HandlerFunc {
 		h := NewLVHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeLVWs(h, w, r) }
 	}, string(LVMsgJoinGame), string(LVMsgRejoin), string(LVMsgGameState), false},
-	{"mi", func() http.HandlerFunc {
+	{"mi", func(grace time.Duration) http.HandlerFunc {
 		h := NewMIHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeMIWs(h, w, r) }
 	}, string(MIMsgJoinGame), string(MIMsgRejoin), string(MIMsgGameState), false},
-	{"mt", func() http.HandlerFunc {
+	{"mt", func(grace time.Duration) http.HandlerFunc {
 		h := NewMTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeMTWs(h, w, r) }
 	}, string(MTMsgJoinGame), string(MTMsgRejoin), string(MTMsgGameState), false},
-	{"nc", func() http.HandlerFunc {
+	{"nc", func(grace time.Duration) http.HandlerFunc {
 		h := NewNCHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeNCWs(h, w, r) }
 	}, string(NCMsgJoinGame), string(NCMsgRejoinGame), string(NCMsgGameState), true},
-	{"nm", func() http.HandlerFunc {
+	{"nm", func(grace time.Duration) http.HandlerFunc {
 		h := NewNMHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeNMWs(h, w, r) }
 	}, string(NMMsgJoinGame), string(NMMsgRejoin), string(NMMsgGameState), false},
-	{"nt", func() http.HandlerFunc {
+	{"nt", func(grace time.Duration) http.HandlerFunc {
 		h := NewNTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeNTWs(h, w, r) }
 	}, string(NTMsgJoinGame), string(NTMsgRejoin), string(NTMsgGameState), false},
-	{"oc", func() http.HandlerFunc {
+	{"oc", func(grace time.Duration) http.HandlerFunc {
 		h := NewOCHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeOCWs(h, w, r) }
 	}, string(OCMsgJoinGame), string(OCMsgRejoin), string(OCMsgGameState), false},
-	{"om", func() http.HandlerFunc {
+	{"om", func(grace time.Duration) http.HandlerFunc {
 		h := NewOMHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeOMWs(h, w, r) }
 	}, string(OMMsgJoinGame), string(OMMsgRejoinGame), string(OMMsgGameState), true},
-	{"ot", func() http.HandlerFunc {
+	{"ot", func(grace time.Duration) http.HandlerFunc {
 		h := NewOTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeOTWs(h, w, r) }
 	}, string(OTMsgJoinGame), string(OTMsgRejoinGame), string(OTMsgGameState), true},
-	{"qd", func() http.HandlerFunc {
+	{"qd", func(grace time.Duration) http.HandlerFunc {
 		h := NewQDHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeQDWs(h, w, r) }
 	}, string(QDMsgJoinGame), string(QDMsgRejoinGame), string(QDMsgGameState), true},
-	{"rf", func() http.HandlerFunc {
+	{"rf", func(grace time.Duration) http.HandlerFunc {
 		h := NewRFHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeRFWs(h, w, r) }
 	}, string(RFMsgJoinGame), string(RFMsgRejoin), string(RFMsgGameState), false},
-	{"rr", func() http.HandlerFunc {
+	{"rr", func(grace time.Duration) http.HandlerFunc {
 		h := NewRRHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeRRWs(h, w, r) }
 	}, string(RRMsgJoinGame), string(RRMsgRejoin), string(RRMsgGameState), false},
-	{"ru", func() http.HandlerFunc {
+	{"ru", func(grace time.Duration) http.HandlerFunc {
 		h := NewRUHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeRUWs(h, w, r) }
 	}, string(RUMsgJoinGame), string(RUMsgRejoin), string(RUMsgGameState), false},
-	{"rv", func() http.HandlerFunc {
+	{"rv", func(grace time.Duration) http.HandlerFunc {
 		h := NewRVHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeRVWs(h, w, r) }
 	}, string(RVMsgJoinGame), string(RVMsgRejoinGame), string(RVMsgGameState), true},
-	{"sb", func() http.HandlerFunc {
+	{"sb", func(grace time.Duration) http.HandlerFunc {
 		h := NewSBHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSBWs(h, w, r) }
 	}, string(SBMsgJoinGame), string(SBMsgRejoin), string(SBMsgGameState), false},
-	{"se", func() http.HandlerFunc {
+	{"se", func(grace time.Duration) http.HandlerFunc {
 		h := NewSEHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSEWs(h, w, r) }
 	}, string(SEMsgJoinGame), string(SEMsgRejoin), string(SEMsgGameState), false},
-	{"sf", func() http.HandlerFunc {
+	{"sf", func(grace time.Duration) http.HandlerFunc {
 		h := NewSFHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSFWs(h, w, r) }
 	}, string(SFMsgJoinGame), string(SFMsgRejoin), string(SFMsgGameState), false},
-	{"sk", func() http.HandlerFunc {
+	{"sk", func(grace time.Duration) http.HandlerFunc {
 		h := NewSKHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSKWs(h, w, r) }
 	}, string(SKMsgJoinGame), string(SKMsgRejoin), string(SKMsgGameState), false},
-	{"sl", func() http.HandlerFunc {
+	{"sl", func(grace time.Duration) http.HandlerFunc {
 		h := NewSLHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSLWs(h, w, r) }
 	}, string(SLMsgJoinGame), string(SLMsgRejoin), string(SLMsgGameState), false},
-	{"sm", func() http.HandlerFunc {
+	{"sm", func(grace time.Duration) http.HandlerFunc {
 		h := NewSMHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSMWs(h, w, r) }
 	}, string(SMMsgJoinGame), string(SMMsgRejoinGame), string(SMMsgGameState), true},
-	{"sp", func() http.HandlerFunc {
+	{"sp", func(grace time.Duration) http.HandlerFunc {
 		h := NewSPHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSPWs(h, w, r) }
 	}, string(SPMsgJoinGame), string(SPMsgRejoin), string(SPMsgGameState), false},
-	{"st", func() http.HandlerFunc {
+	{"st", func(grace time.Duration) http.HandlerFunc {
 		h := NewSTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSTWs(h, w, r) }
 	}, string(STMsgJoinGame), string(STMsgRejoinGame), string(STMsgGameState), true},
-	{"su", func() http.HandlerFunc {
+	{"su", func(grace time.Duration) http.HandlerFunc {
 		h := NewSUHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeSUWs(h, w, r) }
 	}, string(SUMsgJoinGame), string(SUMsgRejoin), string(SUMsgGameState), false},
-	{"tc", func() http.HandlerFunc {
+	{"tc", func(grace time.Duration) http.HandlerFunc {
 		h := NewTCHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeTCWs(h, w, r) }
 	}, string(TCMsgJoinGame), string(TCMsgRejoin), string(TCMsgGameState), false},
-	{"vg", func() http.HandlerFunc {
+	{"vg", func(grace time.Duration) http.HandlerFunc {
 		h := NewVGHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeVGWs(h, w, r) }
 	}, string(VGMsgJoinGame), string(VGMsgRejoin), string(VGMsgGameState), false},
-	{"yt", func() http.HandlerFunc {
+	{"yt", func(grace time.Duration) http.HandlerFunc {
 		h := NewYTHub()
+		h.grace = grace
 		go h.Run()
 		return func(w http.ResponseWriter, r *http.Request) { ServeYTWs(h, w, r) }
 	}, string(YTMsgJoinGame), string(YTMsgRejoin), string(YTMsgGameState), false},
@@ -288,7 +338,12 @@ var rejoinHubs = []rejoinHub{
 
 func rawServer(t *testing.T, hub rejoinHub) (string, func()) {
 	t.Helper()
-	ts := httptest.NewServer(hub.handler())
+	return rawServerWithGrace(t, hub, defaultDisconnectGrace)
+}
+
+func rawServerWithGrace(t *testing.T, hub rejoinHub, grace time.Duration) (string, func()) {
+	t.Helper()
+	ts := httptest.NewServer(hub.handler(grace))
 	return "ws" + strings.TrimPrefix(ts.URL, "http"), ts.Close
 }
 
@@ -391,6 +446,34 @@ func TestRejoinWhileWaitingClosesRoom(t *testing.T) {
 			first := back.waitMatch(t, "다시 입장한 사람의 시작 알림", started)
 			if p, _ := first.Payload.(map[string]interface{}); p["opponentConnected"] == false {
 				t.Fatalf("짝지어진 상대가 접속해 있지 않다: %v", p)
+			}
+		})
+	}
+}
+
+// TestJoinAgainAfterOpponentForfeit 상대가 유예 안에 돌아오지 않아 판이 끝나면,
+// 남은 사람은 같은 연결로 곧바로 다시 입장할 수 있다 (프런트는 새로고침 없이 입장 화면으로 돌아간다)
+func TestJoinAgainAfterOpponentForfeit(t *testing.T) {
+	for _, hub := range rejoinHubs {
+		if !hub.twoPlayer {
+			continue
+		}
+		hub := hub
+		t.Run(hub.name, func(t *testing.T) {
+			t.Parallel()
+			url, cleanup := rawServerWithGrace(t, hub, 50*time.Millisecond)
+			defer cleanup()
+
+			stay := dialWS[rawEnvelope](t, url)
+			defer stay.conn.Close()
+			oldSession := rawJoin(t, &stay, hub, "가")
+			gone := dialWS[rawEnvelope](t, url)
+			rawJoin(t, &gone, hub, "나")
+			gone.conn.Close()
+
+			stay.waitMatch(t, "세션 만료 통보", func(m rawEnvelope) bool { return strings.HasSuffix(m.Type, "session_expired") })
+			if rawJoin(t, &stay, hub, "가") == oldSession {
+				t.Fatal("다시 입장했는데 옛 세션을 그대로 받았다")
 			}
 		})
 	}
