@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 )
 
 func TestClientIP(t *testing.T) {
@@ -35,31 +34,7 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
-func TestShouldNotifyVisitTTL(t *testing.T) {
-	visitMu.Lock()
-	visitSeen = map[string]time.Time{}
-	visitMu.Unlock()
-
-	now := time.Now()
-	if !shouldNotifyVisit("1.2.3.4", now) {
-		t.Fatal("첫 접속은 알려야 한다")
-	}
-	if shouldNotifyVisit("1.2.3.4", now.Add(time.Minute)) {
-		t.Fatal("TTL 안 재접속은 알리지 않아야 한다")
-	}
-	if !shouldNotifyVisit("1.2.3.4", now.Add(visitTTL+time.Second)) {
-		t.Fatal("TTL 지난 재접속은 다시 알려야 한다")
-	}
-	if !shouldNotifyVisit("5.6.7.8", now) {
-		t.Fatal("다른 IP 는 별도로 알려야 한다")
-	}
-}
-
 func TestVisitNotifyMiddleware(t *testing.T) {
-	visitMu.Lock()
-	visitSeen = map[string]time.Time{}
-	visitMu.Unlock()
-
 	var got []visitReq
 	orig := recordVisit
 	recordVisit = func(req visitReq) { got = append(got, req) }
@@ -68,8 +43,8 @@ func TestVisitNotifyMiddleware(t *testing.T) {
 	handled := 0
 	h := VisitNotify(func(w http.ResponseWriter, r *http.Request) { handled++ })
 
-	send := func(ip, ua string) {
-		r := httptest.NewRequest(http.MethodGet, "/ws/azul", nil)
+	send := func(path, ip, ua string) {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
 		r.Header.Set("X-Forwarded-For", ip)
 		if ua != "" {
 			r.Header.Set("User-Agent", ua)
@@ -77,27 +52,25 @@ func TestVisitNotifyMiddleware(t *testing.T) {
 		h(httptest.NewRecorder(), r)
 	}
 
-	send("1.2.3.4", "Mozilla/5.0")
-	send("1.2.3.4", "Mozilla/5.0")    // TTL 안 중복 — 적재는 되고 알림만 없음
-	send("172.22.0.5", "Mozilla/5.0") // 내부 IP — 적재도 알림도 없음
-	send("2.3.4.5", "Googlebot/2.1")  // 봇 — 적재는 되고 알림만 없음
+	send("/ws/azul", "1.2.3.4", "Mozilla/5.0")
+	send("/ws/azul", "1.2.3.4", "Mozilla/5.0")    // 같은 IP 재접속 — 다시 알림
+	send("/lobby", "1.2.3.4", "Mozilla/5.0")      // 로비 폴링 — 적재는 되고 알림만 없음
+	send("/ws/azul", "172.22.0.5", "Mozilla/5.0") // 내부 IP — 적재도 알림도 없음
+	send("/ws/azul", "2.3.4.5", "Googlebot/2.1")  // 봇 — 적재는 되고 알림만 없음
 
-	if handled != 4 {
-		t.Fatalf("핸들러는 항상 실행되어야 한다: %d/4", handled)
+	if handled != 5 {
+		t.Fatalf("핸들러는 항상 실행되어야 한다: %d/5", handled)
 	}
-	if len(got) != 3 {
-		t.Fatalf("외부 요청 3건이 적재되어야 한다: %d건 %v", len(got), got)
+	if len(got) != 4 {
+		t.Fatalf("외부 요청 4건이 적재되어야 한다: %d건 %v", len(got), got)
 	}
 	var notified []string
 	for _, req := range got {
-		if req.path != "/ws/azul" {
-			t.Errorf("경로 기록 오류: %q", req.path)
-		}
 		if req.notify {
-			notified = append(notified, req.ip)
+			notified = append(notified, req.path)
 		}
 	}
-	if len(notified) != 1 || notified[0] != "1.2.3.4" {
-		t.Fatalf("알림은 사람 첫 접속 한 번만: %v", notified)
+	if len(notified) != 2 || notified[0] != "/ws/azul" || notified[1] != "/ws/azul" {
+		t.Fatalf("알림은 사람의 게임 접속마다 (로비 폴링 제외): %v", notified)
 	}
 }

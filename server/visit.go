@@ -5,42 +5,13 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
-	"sync"
 	"time"
 )
 
-// 접속 알림. 페이지 하나를 열어도 lobby 폴링·WS 재접속으로 요청이 여러 번
-// 오므로, 같은 IP 는 visitTTL 안에서 한 번만 알린다 (gowoobro_go 의
-// router/visitlog.go 와 같은 방식).
-const visitTTL = 5 * time.Minute
-
-// visitSeenLimit 를 넘으면 만료된 항목을 청소한다. 크롤러가 IP 를 바꿔가며
-// 훑어도 메모리가 무한히 크지 않게 막아둔다.
-const visitSeenLimit = 10000
-
-var (
-	visitMu   sync.Mutex
-	visitSeen = map[string]time.Time{}
-)
-
-func shouldNotifyVisit(ip string, now time.Time) bool {
-	visitMu.Lock()
-	defer visitMu.Unlock()
-
-	if last, ok := visitSeen[ip]; ok && now.Sub(last) < visitTTL {
-		return false
-	}
-
-	if len(visitSeen) >= visitSeenLimit {
-		for key, last := range visitSeen {
-			if now.Sub(last) >= visitTTL {
-				delete(visitSeen, key)
-			}
-		}
-	}
-
-	visitSeen[ip] = now
-	return true
+// 접속 알림 제외 경로. 게임 선택 화면이 /lobby 를 15초마다 폴링하므로
+// 여기까지 알리면 탭 하나에 시간당 수백 건이 쌓인다. 적재는 그대로 한다.
+var visitQuietPaths = map[string]bool{
+	"/lobby": true,
 }
 
 // clientIP 는 nginx-proxy 뒤에서 실제 방문자 IP 를 얻는다. 백엔드 포트는
@@ -85,7 +56,7 @@ func isBotAgent(agent string) bool {
 }
 
 // VisitNotify 는 핸들러 앞에서 접속을 기록 큐에 넣는 미들웨어다. 적재는 모든
-// 외부 요청(봇 포함 — bot 플래그로 구분), 알림은 사람의 첫 접속(TTL 창)만.
+// 외부 요청(봇 포함 — bot 플래그로 구분), 알림은 사람 접속마다 (폴링 경로 제외).
 // 기록·알림이 실패하거나 미설정이어도 요청 처리에는 영향이 없다.
 func VisitNotify(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +70,7 @@ func VisitNotify(next http.HandlerFunc) http.HandlerFunc {
 					agent:   agent,
 					lang:    r.Header.Get("Accept-Language"),
 					referer: r.Header.Get("Referer"),
-					notify:  !isBotAgent(agent) && shouldNotifyVisit(ip, time.Now()),
+					notify:  !isBotAgent(agent) && !visitQuietPaths[r.URL.Path],
 				})
 			}
 		}
