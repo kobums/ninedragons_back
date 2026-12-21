@@ -972,7 +972,7 @@ func (h *TCHub) handleRejoin(client *TCClient, msg TCMessage) {
 	}
 
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, TCMessage{Type: TCMsgSessionExpired})
 		return
 	}

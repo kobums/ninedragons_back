@@ -692,6 +692,8 @@ func (h *STHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리
 		h.sendToClient(opponent, STMessage{Type: STMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -722,7 +724,7 @@ func (h *STHub) handleRejoin(client *STClient, msg STMessage) {
 	}
 
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, STMessage{Type: STMsgSessionExpired})
 		return
 	}

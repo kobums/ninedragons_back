@@ -532,6 +532,8 @@ func (h *QDHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리
 		h.sendToClient(opponent, QDMessage{Type: QDMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -555,7 +557,7 @@ func (h *QDHub) handleRejoin(client *QDClient, msg QDMessage) {
 	}
 
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, QDMessage{Type: QDMsgSessionExpired})
 		return
 	}

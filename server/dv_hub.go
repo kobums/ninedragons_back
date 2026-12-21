@@ -328,6 +328,8 @@ func (h *DVHub) removeFromLobby(room *dvRoom, client *DVClient) {
 	room.Clients = rebuilt
 
 	h.drop(client.SessionID)
+	// 같은 연결이 다시 입장할 수 있도록 신원을 비운다
+	client.SessionID = ""
 	client.GameID = ""
 	client.Seat = -1
 
@@ -919,7 +921,7 @@ func (h *DVHub) handleRejoin(client *DVClient, msg DVMessage) {
 	}
 
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, DVMessage{Type: DVMsgSessionExpired})
 		return
 	}

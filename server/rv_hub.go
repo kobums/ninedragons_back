@@ -609,6 +609,8 @@ func (h *RVHub) handleGraceExpired(sessionID string) {
 		// 상대는 로비로 돌아가도록 세션도 만료 처리 (결과 화면은 프론트가 유지)
 		h.sendToClient(opponent, RVMessage{Type: RVMsgSessionExpired})
 		h.drop(opponent.SessionID)
+		// 같은 연결이 새 게임에 입장할 수 있도록 신원을 비운다
+		opponent.SessionID = ""
 		opponent.GameID = ""
 	}
 
@@ -632,7 +634,7 @@ func (h *RVHub) handleRejoin(client *RVClient, msg RVMessage) {
 	}
 
 	old := h.sessions[payload.SessionID]
-	if old == nil {
+	if old == nil || old.Bot {
 		h.sendToClient(client, RVMessage{Type: RVMsgSessionExpired})
 		return
 	}
