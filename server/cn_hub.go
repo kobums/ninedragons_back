@@ -203,7 +203,7 @@ func (h *CNHub) handleJoinGame(client *CNClient, msg CNMessage) {
 	log.Printf("[코드네임][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), CNMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("코드네임 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("코드네임", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), CNMaxPlayers))
 	}
 

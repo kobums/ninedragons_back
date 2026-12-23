@@ -189,7 +189,7 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 
 	log.Printf("[숫자야구][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, nbSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("숫자 야구 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("숫자 야구", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), nbSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, NBMessage{

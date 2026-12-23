@@ -187,7 +187,7 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 
 	log.Printf("[쿼리도][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, qdSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("쿼리도 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("쿼리도", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), qdSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, QDMessage{

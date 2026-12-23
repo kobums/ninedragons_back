@@ -185,7 +185,7 @@ func (h *LCHub) handleJoinGame(client *LCClient, msg LCMessage) {
 
 	log.Printf("[로스트시티][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, lcSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("로스트 시티 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("로스트 시티", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), lcSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, LCMessage{

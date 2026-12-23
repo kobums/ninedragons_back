@@ -188,7 +188,7 @@ func (h *GSHub) handleJoinGame(client *GSClient, msg GSMessage) {
 
 	log.Printf("[가이스터][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, gsSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("가이스터 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("가이스터", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), gsSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, GSMessage{

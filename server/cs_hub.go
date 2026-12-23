@@ -189,7 +189,7 @@ func (h *CSHub) handleJoinGame(client *CSClient, msg CSMessage) {
 
 	log.Printf("[캔트스톱][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, csSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("캔트 스톱 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("캔트 스톱", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), csSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, CSMessage{

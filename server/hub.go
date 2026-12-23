@@ -430,7 +430,7 @@ func (h *Hub) handleJoinGame(client *Client, msg Message) {
 	log.Printf("[구룡투][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		game.ID, colorLabel(color), displayName(client.Name), len(room.Clients))
 
-	notify("구룡투 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("구룡투", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), colorLabel(color), len(room.Clients)))
 
 	// 플레이어에게 자신의 색상 알림

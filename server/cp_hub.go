@@ -208,7 +208,7 @@ func (h *CPHub) handleJoinGame(client *CPClient, msg CPMessage) {
 	log.Printf("[쿠][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), CPMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("쿠 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("쿠", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), CPMaxPlayers))
 	}
 

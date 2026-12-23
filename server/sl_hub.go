@@ -194,7 +194,7 @@ func (h *SLHub) handleJoinGame(client *SLClient, msg SLMessage) {
 	log.Printf("[스플렌더][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), SLMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("스플렌더 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("스플렌더", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), SLMaxPlayers))
 	}
 

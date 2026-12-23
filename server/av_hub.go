@@ -204,7 +204,7 @@ func (h *AVHub) handleJoinGame(client *AVClient, msg AVMessage) {
 	log.Printf("[아발론][입장] game=%s | seat%d=%s 게임 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), AVMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("아발론 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("아발론", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), AVMaxPlayers))
 	}
 

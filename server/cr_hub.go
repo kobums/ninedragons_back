@@ -199,7 +199,7 @@ func (h *CRHub) handleJoinGame(client *CRClient, msg CRMessage) {
 	log.Printf("[바퀴벌레][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), CRMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("바퀴벌레 포커 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("바퀴벌레 포커", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), CRMaxPlayers))
 	}
 

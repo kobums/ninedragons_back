@@ -282,7 +282,8 @@ func visitMessage(rec VisitRecord) string {
 }
 
 // sendVisitNotify 테스트에서 실제 발송 없이 검증할 수 있도록 변수로 뒀다.
-// notify 자체가 비동기라 기록 고루틴을 오래 막지 않는다.
+// 발송 자체가 비동기라 기록 고루틴을 오래 막지 않는다. 접속이 몰리면 건마다
+// 보내지 않고 요약으로 묶는다 (notify_digest.go).
 var sendVisitNotify = func(rec VisitRecord) {
-	notify("나인드래곤즈 접속", visitMessage(rec))
+	notifyVisit(rec)
 }

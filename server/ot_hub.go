@@ -187,7 +187,7 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 
 	log.Printf("[오니타마][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, otSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("오니타마 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("오니타마", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), otSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, OTMessage{

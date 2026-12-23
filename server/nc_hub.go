@@ -397,7 +397,7 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 	log.Printf("[넘버체인지][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		game.ID, teamLabel(team), displayName(client.Name), len(room.Clients))
 
-	notify("넘버체인지 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("넘버체인지", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), teamLabel(team), len(room.Clients)))
 
 	// 플레이어에게 자신의 팀 알림

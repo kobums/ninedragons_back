@@ -182,7 +182,7 @@ func (h *RVHub) handleJoinGame(client *RVClient, msg RVMessage) {
 
 	log.Printf("[리버시][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, rvColorLabel(color), displayName(client.Name), len(room.Game.Names))
-	notify("리버시 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("리버시", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), rvColorLabel(color), len(room.Game.Names)))
 
 	h.sendToClient(client, RVMessage{
