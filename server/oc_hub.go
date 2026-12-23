@@ -175,7 +175,7 @@ func (h *OCHub) handleJoinGame(client *OCClient, msg OCMessage) {
 	log.Printf("[원카드][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), OCMaxPlayers)
 	if room.Code == "" {
-		notify("원카드 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("원카드", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), OCMaxPlayers))
 	}
 

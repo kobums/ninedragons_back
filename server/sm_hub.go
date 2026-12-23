@@ -182,7 +182,7 @@ func (h *SMHub) handleJoinGame(client *SMClient, msg SMMessage) {
 
 	log.Printf("[사목][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, smColorLabel(color), displayName(client.Name), len(room.Game.Names))
-	notify("사목 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("사목", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), smColorLabel(color), len(room.Game.Names)))
 
 	h.sendToClient(client, SMMessage{

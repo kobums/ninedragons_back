@@ -176,7 +176,7 @@ func (h *MTHub) handleJoinGame(client *MTClient, msg MTMessage) {
 	log.Printf("[마이티][입장] game=%s | seat%d=%s 게임 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), MTPlayerCount)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("마이티 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("마이티", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), MTPlayerCount))
 	}
 

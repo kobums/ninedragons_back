@@ -198,7 +198,7 @@ func (h *YTHub) handleJoinGame(client *YTClient, msg YTMessage) {
 	log.Printf("[요트][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), YTMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("요트 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("요트", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), YTMaxPlayers))
 	}
 

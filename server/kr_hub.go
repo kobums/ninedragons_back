@@ -200,7 +200,7 @@ func (h *KRHub) handleJoinGame(client *KRClient, msg KRMessage) {
 	log.Printf("[크라켄][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), KRMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("노 터치 크라켄 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("노 터치 크라켄", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), KRMaxPlayers))
 	}
 

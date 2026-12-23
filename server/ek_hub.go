@@ -191,7 +191,7 @@ func (h *EKHub) handleJoinGame(client *EKClient, msg EKMessage) {
 	log.Printf("[키튼][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), EKMaxPlayers)
 	if room.Code == "" {
-		notify("익스플로딩 키튼 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("익스플로딩 키튼", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), EKMaxPlayers))
 	}
 

@@ -182,7 +182,7 @@ func (h *CKHub) handleJoinGame(client *CKClient, msg CKMessage) {
 
 	log.Printf("[체커][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, ckColorLabel(color), displayName(client.Name), len(room.Game.Names))
-	notify("체커 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("체커", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), ckColorLabel(color), len(room.Game.Names)))
 
 	h.sendToClient(client, CKMessage{

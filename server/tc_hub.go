@@ -223,7 +223,7 @@ func (h *TCHub) handleJoinGame(client *TCClient, msg TCMessage) {
 	log.Printf("[티츄][입장] game=%s | seat%d=%s 로비 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), room.Game.PlayerCount, TCSeats)
 	if room.Code == "" { // 사설 방은 알림·로비 현황판 미반영 (초대 링크로만 접근)
-		notify("티츄 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("티츄", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), room.Game.PlayerCount, TCSeats))
 		lobbySetWaiting("tichu", true)
 	}

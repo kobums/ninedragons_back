@@ -24,7 +24,9 @@ func envOr(key, def string) string {
 	return def
 }
 
-// notify 게임 이벤트를 ntfy 토픽으로 발송한다.
+// notify 알림 한 건을 ntfy 토픽으로 바로 발송한다. 게임 시작처럼 놓치면 안 되는
+// 알림에 쓴다. 자주 생기는 접속·참가 알림은 하루 발송 한도를 먼저 쓰지 않도록
+// notifyVisit·notifyJoin 으로 묶어 보낸다 (notify_digest.go).
 // 허브 루프를 막지 않도록 비동기로 보내고, 실패해도 게임 진행에는 영향을 주지 않는다.
 // 한글 제목은 HTTP 헤더(latin-1 제약)에 실을 수 없으므로 JSON publish 방식을 쓴다.
 func notify(title, message string) {

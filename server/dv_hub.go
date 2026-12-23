@@ -186,7 +186,7 @@ func (h *DVHub) handleJoinLobby(client *DVClient, msg DVMessage) {
 	log.Printf("[다빈치][입장] game=%s | seat%d=%s 로비 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), DVMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("다빈치코드 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("다빈치코드", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), DVMaxPlayers))
 	}
 

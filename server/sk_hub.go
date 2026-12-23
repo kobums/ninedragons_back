@@ -203,7 +203,7 @@ func (h *SKHub) handleJoinGame(client *SKClient, msg SKMessage) {
 	log.Printf("[스컬][입장] game=%s | seat%d=%s 게임 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), SKMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("스컬 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("스컬", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), SKMaxPlayers))
 	}
 

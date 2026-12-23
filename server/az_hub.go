@@ -209,7 +209,7 @@ func (h *AZHub) handleJoinGame(client *AZClient, msg AZMessage) {
 	log.Printf("[아줄][입장] game=%s | seat%d=%s 대기 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), AZMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("아줄 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("아줄", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), AZMaxPlayers))
 	}
 

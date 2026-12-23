@@ -162,7 +162,7 @@ func (h *JHHub) handleJoinGame(client *JHClient, msg JHMessage) {
 
 	log.Printf("[지킬앤하이드][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, jhRoleLabel(role), displayName(client.Name), len(room.Game.Names))
-	notify("지킬앤하이드 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("지킬앤하이드", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), jhRoleLabel(role), len(room.Game.Names)))
 
 	h.sendToClient(client, JHMessage{

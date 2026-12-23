@@ -200,7 +200,7 @@ func (h *SPHub) handleJoinGame(client *SPClient, msg SPMessage) {
 	log.Printf("[스파이폴][입장] game=%s | seat%d=%s 게임 입장 (%d/%d)",
 		room.Game.ID, seat, displayName(client.Name), len(room.Game.Players), SPMaxPlayers)
 	if room.Code == "" { // 사설 방 입장은 조용히 (공용 로비만 알림)
-		notify("스파이폴 참가", fmt.Sprintf("%s 입장 (%d/%d)",
+		notifyJoin("스파이폴", fmt.Sprintf("%s 입장 (%d/%d)",
 			displayName(client.Name), len(room.Game.Players), SPMaxPlayers))
 	}
 

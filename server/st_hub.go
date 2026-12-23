@@ -171,7 +171,7 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 
 	log.Printf("[쇼텐토텐][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, stSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notify("쇼텐토텐 참가", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+	notifyJoin("쇼텐토텐", fmt.Sprintf("%s(%s) 입장 (%d/2)",
 		displayName(client.Name), stSideLabel(side), len(room.Game.Names)))
 
 	h.sendToClient(client, STMessage{
