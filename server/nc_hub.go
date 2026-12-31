@@ -18,6 +18,9 @@ type ncRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[TeamColor]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
 }
 
 type NCHub struct {
@@ -29,6 +32,9 @@ type NCHub struct {
 
 	// 상대를 기다리는 방
 	waitingRoom *ncRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 방이 없어질 때까지 코드를 쥐고 있는다
+	privateRooms map[string]*ncRoom
 
 	// 클라이언트 등록
 	register chan *NCClient
@@ -57,6 +63,7 @@ func NewNCHub() *NCHub {
 		unregister:     make(chan *NCClient),
 		clients:        make(map[*NCClient]bool),
 		rooms:          make(map[string]*ncRoom),
+		privateRooms:   make(map[string]*ncRoom),
 		gameMessage:    make(chan NCGameMessage),
 		roomExpired:    make(chan string, 8),
 		sessionManager: newSessionManager[*NCClient](),
@@ -111,11 +118,7 @@ func (h *NCHub) handleDisconnect(client *NCClient) {
 
 	// 상대를 기다리던 게임은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-			h.waitingRoom = nil
-			lobbySetWaiting("numberchange", false)
-		}
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -167,11 +170,7 @@ func (h *NCHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("numberchange", false)
-	}
+	h.closeRoom(room)
 }
 
 func (h *NCHub) handleGameMessage(gm NCGameMessage) {
@@ -333,6 +332,13 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다 (봇전은 방을 쓰지 않는다)
+	code := resolveRoomCode(payload.Room, h.privateRooms)
+	if room := h.privateRooms[code]; !payload.VsBot && room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendToClient(client, NCMessage{Type: NCMsgError, Payload: ErrorPayload{Message: roomFullMsg}})
+		return
+	}
+
 	log.Printf("[NC] Player %s (%s) joining with team preference: %s", client.ID, payload.PlayerName, payload.Team)
 
 	// 플레이어 이름 저장 및 재접속용 세션 발급
@@ -369,22 +375,7 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 		return
 	}
 
-	var room *ncRoom
-
-	// 대기 중인 게임이 있으면 참가, 없으면 새로 생성
-	if h.waitingRoom == nil {
-		gameID := uuid.New().String()
-		room = &ncRoom{Game: NewNCGame(gameID), Clients: map[TeamColor]*NCClient{}}
-		h.waitingRoom = room
-		lobbySetWaiting("numberchange", true)
-		h.rooms[room.Game.ID] = room
-		log.Printf("[NC] Created new game %s", room.Game.ID)
-	} else {
-		room = h.waitingRoom
-		h.waitingRoom = nil // 게임이 가득 찼으므로 대기 게임 초기화
-		lobbySetWaiting("numberchange", false)
-		log.Printf("[NC] Joining existing game %s", room.Game.ID)
-	}
+	room := h.roomForJoin(code)
 
 	game := room.Game
 	client.GameID = game.ID
@@ -397,8 +388,10 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 	log.Printf("[넘버체인지][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		game.ID, teamLabel(team), displayName(client.Name), len(room.Clients))
 
-	notifyJoin("넘버체인지", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), teamLabel(team), len(room.Clients)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("넘버체인지", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), teamLabel(team), len(room.Clients)))
+	}
 
 	// 플레이어에게 자신의 팀 알림
 	h.sendToClient(client, NCMessage{
@@ -407,6 +400,7 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 			"yourTeam":  team,
 			"gameId":    game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 
@@ -423,6 +417,43 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 				"message": "상대방을 기다리는 중...",
 			},
 		})
+	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+func (h *NCHub) roomForJoin(code string) *ncRoom {
+	if code == "" {
+		if room := h.waitingRoom; room != nil {
+			h.waitingRoom = nil
+			lobbySetWaiting("numberchange", false)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &ncRoom{Game: NewNCGame(uuid.New().String()), Clients: map[TeamColor]*NCClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRoom = room
+		lobbySetWaiting("numberchange", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[NC] Created new game %s (code=%q)", room.Game.ID, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *NCHub) closeRoom(room *ncRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	if h.waitingRoom == room {
+		h.waitingRoom = nil
+		lobbySetWaiting("numberchange", false)
 	}
 }
 
@@ -666,7 +697,7 @@ func (h *NCHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 func (h *NCHub) handleSelectBlock(client *NCClient, msg NCMessage) {

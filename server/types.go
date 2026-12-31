@@ -71,6 +71,8 @@ type JoinGamePayload struct {
 	Color      PlayerColor `json:"color"`
 	// VsBot true 면 대기 슬롯을 거치지 않고 연습봇과 즉시 매칭
 	VsBot bool `json:"vsBot,omitempty"`
+	// Room 방 코드. 생략 = 공용 매칭, "NEW" = 새 사설 방, 그 외 = 해당 코드의 방
+	Room string `json:"room,omitempty"`
 }
 
 type PlayTilePayload struct {
@@ -247,6 +249,8 @@ type NCJoinGamePayload struct {
 	Team       TeamColor `json:"team,omitempty"`
 	// VsBot true 면 대기 슬롯을 거치지 않고 연습봇과 즉시 매칭
 	VsBot bool `json:"vsBot,omitempty"`
+	// Room 방 코드. 생략 = 공용 매칭, "NEW" = 새 사설 방, 그 외 = 해당 코드의 방
+	Room string `json:"room,omitempty"`
 }
 
 // NCSubmitBlocksPayload 블록 제출
