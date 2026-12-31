@@ -9,10 +9,13 @@ import (
 )
 
 const (
-	writeWait      = 10 * time.Second
-	pongWait       = 60 * time.Second
-	pingPeriod     = (pongWait * 9) / 10
-	maxMessageSize = 512
+	writeWait  = 10 * time.Second
+	pongWait   = 60 * time.Second
+	pingPeriod = (pongWait * 9) / 10
+
+	// maxMessageSize 클라이언트가 보내는 메시지 하나의 최대 바이트. 이름·단어·카드
+	// 묶음 정도라 정상 메시지는 1KB 를 넘지 않는다. 넘으면 연결을 끊는다.
+	maxMessageSize = 4096
 )
 
 var upgrader = websocket.Upgrader{
@@ -70,6 +73,7 @@ func readLoop[M any](conn *websocket.Conn, logPrefix string, deliver func(M), un
 		conn.Close()
 	}()
 
+	conn.SetReadLimit(maxMessageSize)
 	conn.SetReadDeadline(time.Now().Add(pongWait))
 	conn.SetPongHandler(func(string) error {
 		conn.SetReadDeadline(time.Now().Add(pongWait))
