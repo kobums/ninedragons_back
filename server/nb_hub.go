@@ -19,6 +19,9 @@ type nbRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[NBSide]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
 }
 
 type NBHub struct {
@@ -30,6 +33,9 @@ type NBHub struct {
 
 	// 상대를 기다리는 방
 	waitingRoom *nbRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 방이 없어질 때까지 코드를 쥐고 있는다
+	privateRooms map[string]*nbRoom
 
 	// 클라이언트 등록
 	register chan *NBClient
@@ -61,6 +67,7 @@ func NewNBHub() *NBHub {
 		unregister:     make(chan *NBClient),
 		clients:        make(map[*NBClient]bool),
 		rooms:          make(map[string]*nbRoom),
+		privateRooms:   make(map[string]*nbRoom),
 		gameMessage:    make(chan NBGameMessage),
 		roomExpired:    make(chan string, 8),
 		rng:            rand.New(rand.NewSource(time.Now().UnixNano())),
@@ -127,6 +134,13 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다 (봇전은 방을 쓰지 않는다)
+	code := resolveRoomCode(payload.Room, h.privateRooms)
+	if room := h.privateRooms[code]; !payload.VsBot && room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendError(client, roomFullMsg)
+		return
+	}
+
 	client.Name = payload.PlayerName
 	client.SessionID = uuid.New().String()
 	h.sessions[client.SessionID] = client
@@ -164,19 +178,7 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 		return
 	}
 
-	var room *nbRoom
-	if h.waitingRoom == nil {
-		game := NewNBGame(uuid.New().String())
-		room = &nbRoom{Game: game, Clients: map[NBSide]*NBClient{}}
-		h.waitingRoom = room
-		lobbySetWaiting("numberbaseball", true)
-		h.rooms[game.ID] = room
-		log.Printf("[NB] Created new game %s", game.ID)
-	} else {
-		room = h.waitingRoom
-		h.waitingRoom = nil
-		lobbySetWaiting("numberbaseball", false)
-	}
+	room := h.roomForJoin(code)
 
 	side, err := room.Game.AddPlayer(client.Name)
 	if err != nil {
@@ -189,8 +191,10 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 
 	log.Printf("[숫자야구][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, nbSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notifyJoin("숫자 야구", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), nbSideLabel(side), len(room.Game.Names)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("숫자 야구", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), nbSideLabel(side), len(room.Game.Names)))
+	}
 
 	h.sendToClient(client, NBMessage{
 		Type: NBMsgPlayerJoined,
@@ -198,6 +202,7 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 			"yourSide":  side,
 			"gameId":    room.Game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 	h.broadcastJoined(room, side, client.Name)
@@ -209,6 +214,43 @@ func (h *NBHub) handleJoinGame(client *NBClient, msg NBMessage) {
 			Type:    NBMsgWaitingPlayer,
 			Payload: map[string]string{"message": "상대방을 기다리는 중..."},
 		})
+	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+func (h *NBHub) roomForJoin(code string) *nbRoom {
+	if code == "" {
+		if room := h.waitingRoom; room != nil {
+			h.waitingRoom = nil
+			lobbySetWaiting("numberbaseball", false)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &nbRoom{Game: NewNBGame(uuid.New().String()), Clients: map[NBSide]*NBClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRoom = room
+		lobbySetWaiting("numberbaseball", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[NB] Created new game %s (code=%q)", room.Game.ID, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *NBHub) closeRoom(room *nbRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	if h.waitingRoom == room {
+		h.waitingRoom = nil
+		lobbySetWaiting("numberbaseball", false)
 	}
 }
 
@@ -555,7 +597,7 @@ func (h *NBHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 // ==================== 재접속 / 연결 끊김 ====================
@@ -578,11 +620,7 @@ func (h *NBHub) handleDisconnect(client *NBClient) {
 
 	// 상대를 기다리던 방은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-			h.waitingRoom = nil
-			lobbySetWaiting("numberbaseball", false)
-		}
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -642,11 +680,7 @@ func (h *NBHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("numberbaseball", false)
-	}
+	h.closeRoom(room)
 }
 
 // handleRejoin 세션 ID로 기존 게임에 재접속
@@ -717,11 +751,7 @@ func (h *NBHub) handleRejoin(client *NBClient, msg NBMessage) {
 
 // closeWaitingRoom 상대를 기다리던 방을 없앤다. 앉아 있던 연결은 신원을 비우고 끊는다.
 func (h *NBHub) closeWaitingRoom(room *nbRoom, seated *NBClient) {
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("numberbaseball", false)
-	}
+	h.closeRoom(room)
 	h.drop(seated.SessionID)
 	seated.SessionID = ""
 	seated.GameID = ""
