@@ -622,13 +622,15 @@ func (h *NCHub) handleRematch(client *NCClient) {
 		otherTeam = Team1
 	}
 	opponent := room.Clients[otherTeam]
-	if (opponent != nil && opponent.Bot) || room.Rematch[otherTeam] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendToClient(client, NCMessage{Type: NCMsgError, Payload: ErrorPayload{Message: opponentLeftMsg}})
+		return
+	}
+	if opponent.Bot || room.Rematch[otherTeam] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, NCMessage{Type: NCMsgRematchOffer})
-	}
+	h.sendToClient(opponent, NCMessage{Type: NCMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지, 봇은 재소환)

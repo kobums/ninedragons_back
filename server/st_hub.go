@@ -605,13 +605,15 @@ func (h *STHub) handleRematch(client *STClient) {
 	room.Rematch[client.Side] = true
 
 	opponent := room.Clients[stOther(client.Side)]
-	if (opponent != nil && opponent.Bot) || room.Rematch[stOther(client.Side)] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendError(client, opponentLeftMsg)
+		return
+	}
+	if opponent.Bot || room.Rematch[stOther(client.Side)] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, STMessage{Type: STMsgRematchOffer})
-	}
+	h.sendToClient(opponent, STMessage{Type: STMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지)

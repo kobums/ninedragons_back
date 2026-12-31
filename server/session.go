@@ -2,6 +2,9 @@ package server
 
 import "time"
 
+// opponentLeftMsg 판이 끝난 뒤 떠난 상대에게 재대결을 신청한 사람에게 보낸다
+const opponentLeftMsg = "상대가 나가서 재대결할 수 없습니다"
+
 // sessionClient 세션 장부가 다루는 클라이언트의 최소 계약
 type sessionClient interface {
 	comparable

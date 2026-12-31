@@ -428,13 +428,15 @@ func (h *QDHub) handleRematch(client *QDClient) {
 	room.Rematch[client.Side] = true
 
 	opponent := room.Clients[qdOther(client.Side)]
-	if (opponent != nil && opponent.Bot) || room.Rematch[qdOther(client.Side)] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendError(client, opponentLeftMsg)
+		return
+	}
+	if opponent.Bot || room.Rematch[qdOther(client.Side)] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, QDMessage{Type: QDMsgRematchOffer})
-	}
+	h.sendToClient(opponent, QDMessage{Type: QDMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지, 봇은 재소환)

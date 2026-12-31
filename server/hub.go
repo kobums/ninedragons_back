@@ -655,13 +655,15 @@ func (h *Hub) handleRematch(client *Client) {
 		otherColor = Blue
 	}
 	opponent := room.Clients[otherColor]
-	if (opponent != nil && opponent.Bot) || room.Rematch[otherColor] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendToClient(client, Message{Type: MsgError, Payload: ErrorPayload{Message: opponentLeftMsg}})
+		return
+	}
+	if opponent.Bot || room.Rematch[otherColor] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, Message{Type: MsgRematchOffer})
-	}
+	h.sendToClient(opponent, Message{Type: MsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지, 봇은 재소환)

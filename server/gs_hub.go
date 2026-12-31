@@ -467,13 +467,15 @@ func (h *GSHub) handleRematch(client *GSClient) {
 	room.Rematch[client.Side] = true
 
 	opponent := room.Clients[gsOther(client.Side)]
-	if (opponent != nil && opponent.Bot) || room.Rematch[gsOther(client.Side)] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendError(client, opponentLeftMsg)
+		return
+	}
+	if opponent.Bot || room.Rematch[gsOther(client.Side)] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, GSMessage{Type: GSMsgRematchOffer})
-	}
+	h.sendToClient(opponent, GSMessage{Type: GSMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지, 봇은 재소환)

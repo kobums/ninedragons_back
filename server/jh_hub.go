@@ -499,13 +499,16 @@ func (h *JHHub) handleRematch(client *JHClient) {
 	}
 	room.Rematch[client.Role] = true
 
+	opponent := room.Clients[jhOther(client.Role)]
+	if opponent == nil || !opponent.Connected {
+		h.sendError(client, opponentLeftMsg)
+		return
+	}
 	if room.Rematch[jhOther(client.Role)] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent := room.Clients[jhOther(client.Role)]; opponent != nil {
-		h.sendToClient(opponent, JHMessage{Type: JHMsgRematchOffer})
-	}
+	h.sendToClient(opponent, JHMessage{Type: JHMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지).
