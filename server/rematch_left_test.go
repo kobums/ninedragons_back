@@ -40,8 +40,8 @@ func TestEveryRematchChecksOpponent(t *testing.T) {
 			continue
 		}
 		body, _, _ = strings.Cut(body, "\n}\n")
-		left, restart := strings.Index(body, "opponentLeftMsg"), strings.Index(body, "restartRematch(room)")
-		if left < 0 || restart < 0 || left > restart {
+		connected, left, restart := strings.Index(body, "!opponent.Connected"), strings.Index(body, "opponentLeftMsg"), strings.Index(body, "restartRematch(room)")
+		if connected < 0 || left < connected || restart < left {
 			t.Errorf("%s: 재대결을 시작하기 전에 상대가 있는지 확인하지 않는다", f)
 		}
 		checked++
