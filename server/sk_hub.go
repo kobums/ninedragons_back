@@ -175,6 +175,12 @@ func (h *SKHub) handleJoinGame(client *SKClient, msg SKMessage) {
 	var payload SKJoinGamePayload
 	json.Unmarshal(payloadBytes, &payload)
 
+	// 방 코드 형식이 아니면 자리를 만들기 전에 거절한다
+	if !validRoomField(payload.Room) {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
+
 	// 이미 시작된 사설 방의 코드로 들어오면 에러 대신 관전자로 입장시킨다
 	if gameID, ok := h.activeCodes[normalizeRoomCode(payload.Room)]; ok {
 		h.addSpectator(h.rooms[gameID], client, payload.Name)

@@ -158,6 +158,12 @@ func (h *DVHub) handleJoinLobby(client *DVClient, msg DVMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드 형식이 아니면 자리를 만들기 전에 거절한다
+	if !validRoomField(payload.Room) {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
+
 	// 이미 시작된 사설 방의 코드로 들어오면 에러 대신 관전자로 입장시킨다
 	if gameID, ok := h.activeCodes[normalizeRoomCode(payload.Room)]; ok {
 		h.addSpectator(h.rooms[gameID], client, payload.PlayerName)
