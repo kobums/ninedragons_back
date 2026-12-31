@@ -18,6 +18,9 @@ type otRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[OTSide]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
 }
 
 type OTHub struct {
@@ -29,6 +32,9 @@ type OTHub struct {
 
 	// 상대를 기다리는 방
 	waitingRoom *otRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 방이 없어질 때까지 코드를 쥐고 있는다
+	privateRooms map[string]*otRoom
 
 	// 클라이언트 등록
 	register chan *OTClient
@@ -60,6 +66,7 @@ func NewOTHub() *OTHub {
 		unregister:     make(chan *OTClient),
 		clients:        make(map[*OTClient]bool),
 		rooms:          make(map[string]*otRoom),
+		privateRooms:   make(map[string]*otRoom),
 		gameMessage:    make(chan OTGameMessage),
 		roomExpired:    make(chan string, 8),
 		sessionManager: newSessionManager[*OTClient](),
@@ -126,6 +133,13 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다 (봇전은 방을 쓰지 않는다)
+	code := resolveRoomCode(payload.Room, h.privateRooms)
+	if room := h.privateRooms[code]; !payload.VsBot && room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendError(client, roomFullMsg)
+		return
+	}
+
 	client.Name = payload.PlayerName
 	client.SessionID = uuid.New().String()
 	h.sessions[client.SessionID] = client
@@ -162,19 +176,7 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 		return
 	}
 
-	var room *otRoom
-	if h.waitingRoom == nil {
-		game := NewOTGame(uuid.New().String())
-		room = &otRoom{Game: game, Clients: map[OTSide]*OTClient{}}
-		h.waitingRoom = room
-		lobbySetWaiting("onitama", true)
-		h.rooms[game.ID] = room
-		log.Printf("[OT] Created new game %s", game.ID)
-	} else {
-		room = h.waitingRoom
-		h.waitingRoom = nil
-		lobbySetWaiting("onitama", false)
-	}
+	room := h.roomForJoin(code)
 
 	side, err := room.Game.AddPlayer(client.Name)
 	if err != nil {
@@ -187,8 +189,10 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 
 	log.Printf("[오니타마][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, otSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notifyJoin("오니타마", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), otSideLabel(side), len(room.Game.Names)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("오니타마", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), otSideLabel(side), len(room.Game.Names)))
+	}
 
 	h.sendToClient(client, OTMessage{
 		Type: OTMsgPlayerJoined,
@@ -196,6 +200,7 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 			"yourSide":  side,
 			"gameId":    room.Game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 
@@ -206,6 +211,43 @@ func (h *OTHub) handleJoinGame(client *OTClient, msg OTMessage) {
 			Type:    OTMsgWaitingPlayer,
 			Payload: map[string]string{"message": "상대방을 기다리는 중..."},
 		})
+	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+func (h *OTHub) roomForJoin(code string) *otRoom {
+	if code == "" {
+		if room := h.waitingRoom; room != nil {
+			h.waitingRoom = nil
+			lobbySetWaiting("onitama", false)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &otRoom{Game: NewOTGame(uuid.New().String()), Clients: map[OTSide]*OTClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRoom = room
+		lobbySetWaiting("onitama", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[OT] Created new game %s (code=%q)", room.Game.ID, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *OTHub) closeRoom(room *otRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	if h.waitingRoom == room {
+		h.waitingRoom = nil
+		lobbySetWaiting("onitama", false)
 	}
 }
 
@@ -475,7 +517,7 @@ func (h *OTHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 // ==================== 재접속 / 연결 끊김 ====================
@@ -498,11 +540,7 @@ func (h *OTHub) handleDisconnect(client *OTClient) {
 
 	// 상대를 기다리던 방은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-			h.waitingRoom = nil
-			lobbySetWaiting("onitama", false)
-		}
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -552,11 +590,7 @@ func (h *OTHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("onitama", false)
-	}
+	h.closeRoom(room)
 }
 
 // handleRejoin 세션 ID로 기존 게임에 재접속
