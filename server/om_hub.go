@@ -457,13 +457,15 @@ func (h *OMHub) handleRematch(client *OMClient) {
 	room.Rematch[client.Color] = true
 
 	opponent := room.Clients[omOther(client.Color)]
-	if (opponent != nil && opponent.Bot) || room.Rematch[omOther(client.Color)] {
+	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
+		h.sendError(client, opponentLeftMsg)
+		return
+	}
+	if opponent.Bot || room.Rematch[omOther(client.Color)] {
 		h.restartRematch(room)
 		return
 	}
-	if opponent != nil {
-		h.sendToClient(opponent, OMMessage{Type: OMMsgRematchOffer})
-	}
+	h.sendToClient(opponent, OMMessage{Type: OMMsgRematchOffer})
 }
 
 // restartRematch 같은 방에서 새 게임을 시작한다 (연결·세션 유지, 봇은 재소환)
