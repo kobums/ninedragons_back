@@ -187,6 +187,8 @@ type STMessage struct {
 type STJoinGamePayload struct {
 	PlayerName string `json:"playerName"`
 	Mode       string `json:"mode,omitempty"` // "basic" | "tactic" (기본 basic)
+	// Room 방 코드. 생략 = 공용 매칭, "NEW" = 새 사설 방, 그 외 = 해당 코드의 방
+	Room string `json:"room,omitempty"`
 }
 
 type STRejoinGamePayload struct {
