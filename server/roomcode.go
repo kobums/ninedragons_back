@@ -64,15 +64,20 @@ func takenCodes[T any](lobbies map[string]T) map[string]bool {
 // 아니면 false. 클라이언트가 보낸 긴 문자열이 방 이름이나 로그로 남지 않게 한다.
 func resolveRoomCode[T any](roomField string, rooms map[string]T) (code string, ok bool) {
 	code = normalizeRoomCode(roomField)
-	switch {
-	case code == "":
-		return "", true
-	case code == roomCodeNew:
-		return generateRoomCode(rand.New(rand.NewSource(rand.Int63())), takenCodes(rooms)), true
-	case !isRoomCode(code):
+	if !validRoomField(code) {
 		return "", false
 	}
+	if code == roomCodeNew {
+		code = generateRoomCode(rand.New(rand.NewSource(rand.Int63())), takenCodes(rooms))
+	}
 	return code, true
+}
+
+// validRoomField join payload 의 room 으로 받을 수 있는 값인지 (생략·"NEW"·4자 코드).
+// 모든 허브가 자리를 만들기 전에 확인한다.
+func validRoomField(roomField string) bool {
+	code := normalizeRoomCode(roomField)
+	return code == "" || code == roomCodeNew || isRoomCode(code)
 }
 
 // isRoomCode 발급하는 코드와 같은 형식인지 (4자, 혼동 문자 제외)

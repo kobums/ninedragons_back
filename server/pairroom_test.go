@@ -167,11 +167,43 @@ func TestPairRoomCodeReleasedAfterForfeit(t *testing.T) {
 	})
 }
 
+// TestRoomCodeFormatOnEveryHub 다인 게임도 같은 규칙으로 거절하고, 그 연결은 그대로 입장할 수 있다
+func TestRoomCodeFormatOnEveryHub(t *testing.T) {
+	for _, hub := range rejoinHubs {
+		hub := hub
+		t.Run(hub.name, func(t *testing.T) {
+			t.Parallel()
+			url, cleanup := rawServer(t, hub)
+			defer cleanup()
+			c := dialWS[rawEnvelope](t, url)
+			defer c.conn.Close()
+			for _, bad := range []string{"AB", "AB234", "방 이름", strings.Repeat("A", 1000)} {
+				c.send(t, rawEnvelope{Type: hub.joinType, Payload: map[string]interface{}{"name": "손님", "room": bad}})
+				m := c.waitMatch(t, "형식 오류 거절", func(m rawEnvelope) bool {
+					p, _ := m.Payload.(map[string]interface{})
+					return strings.HasSuffix(m.Type, "error") || p["sessionId"] != nil
+				})
+				if got := asPayloadMap(t, m.Payload)["message"]; got != roomCodeInvalidMsg {
+					t.Fatalf("room=%.10q 응답 = %s %v", bad, m.Type, got)
+				}
+			}
+			c.send(t, rawEnvelope{Type: hub.joinType, Payload: map[string]interface{}{"name": "손님", "room": "ab23"}})
+			joined := c.waitMatch(t, "올바른 코드로 입장", func(m rawEnvelope) bool {
+				p, _ := m.Payload.(map[string]interface{})
+				return p["sessionId"] != nil
+			})
+			if code := asPayloadMap(t, joined.Payload)["roomCode"]; code != nil && code != "AB23" {
+				t.Fatalf("roomCode = %v", code)
+			}
+		})
+	}
+}
+
 // TestPairRoomRejectsMalformedCode 코드 형식이 아닌 값은 거절하고, 그 연결은 그대로 다시 입장할 수 있다
 func TestPairRoomRejectsMalformedCode(t *testing.T) {
 	forEachPairHub(t, func(t *testing.T, hub rejoinHub, dial func() *testConn[rawEnvelope]) {
 		c := dial()
-		for _, bad := range []string{"AB", "AB234", "AB10", "방 이름", strings.Repeat("A", 100_000)} {
+		for _, bad := range []string{"AB", "AB234", "AB10", "방 이름", strings.Repeat("A", 1000)} {
 			c.send(t, rawEnvelope{Type: hub.joinType, Payload: map[string]interface{}{"name": "손님", "room": bad}})
 			m := c.waitMatch(t, "형식 오류 거절", func(m rawEnvelope) bool {
 				return strings.HasSuffix(m.Type, "player_joined") || strings.HasSuffix(m.Type, "error")
