@@ -27,8 +27,8 @@ func NewNCGame(id string) *NCGame {
 
 // AddPlayer 플레이어 추가
 func (g *NCGame) AddPlayer(name string, preferredTeam TeamColor) TeamColor {
-	// 선호하는 팀이 비어있으면 해당 팀에 배정
-	if preferredTeam != "" {
+	// 선호하는 팀이 비어있으면 해당 팀에 배정 (없는 팀 이름은 고르지 않은 것으로 본다)
+	if preferredTeam == Team1 || preferredTeam == Team2 {
 		if _, taken := g.Names[preferredTeam]; !taken {
 			g.Names[preferredTeam] = name
 			return preferredTeam
