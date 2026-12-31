@@ -330,7 +330,7 @@ func (h *Hub) handleJoinGame(client *Client, msg Message) {
 		return
 	}
 
-	log.Printf("Player %s (%s) joining with color preference: %s", client.ID, payload.PlayerName, payload.Color)
+	log.Printf("Player %s (%s) joining with color preference: %s", client.ID, displayName(payload.PlayerName), displayName(string(payload.Color)))
 
 	// 플레이어 이름 저장 및 재접속용 세션 발급
 	client.Name = payload.PlayerName

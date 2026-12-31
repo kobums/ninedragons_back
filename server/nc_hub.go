@@ -343,7 +343,7 @@ func (h *NCHub) handleJoinGame(client *NCClient, msg NCMessage) {
 		return
 	}
 
-	log.Printf("[NC] Player %s (%s) joining with team preference: %s", client.ID, payload.PlayerName, payload.Team)
+	log.Printf("[NC] Player %s (%s) joining with team preference: %s", client.ID, displayName(payload.PlayerName), displayName(string(payload.Team)))
 
 	// 플레이어 이름 저장 및 재접속용 세션 발급
 	client.Name = payload.PlayerName
