@@ -8,8 +8,9 @@ import (
 // ==================== 방 코드 (사설 로비) ====================
 //
 // 친구끼리만 모이는 사설 방의 초대 코드. join payload 의 선택 필드 room 으로
-// 들어오며, 생략하면 기존 공용 로비 그대로다 (하위 호환). 다인 5종 허브
-// (dv/tc/mt/sf/sp)가 이 헬퍼를 재사용한다.
+// 들어오며, 생략하면 기존 공용 로비 그대로다 (하위 호환). 모든 게임 허브가
+// 이 헬퍼를 쓴다. 다인 게임은 시작 전 방(privateLobbies)과 진행 중 코드
+// (activeCodes)를 나눠 들고, 2인 게임은 privateRooms 하나로 관리한다.
 
 const (
 	// roomCodeAlphabet 대문자·숫자 — 혼동 문자 I/O/0/1 제외 (프론트와 공유)
@@ -19,6 +20,9 @@ const (
 	// roomCodeNew join payload 의 예약어 — 서버가 코드를 발급해 새 사설 방을
 	// 만든다. 3자라 실제 코드(4자)와 충돌하지 않는다.
 	roomCodeNew = "NEW"
+
+	// roomFullMsg 2인 사설 방에 세 번째로 들어온 사람에게 보낸다 (2인 게임은 관전이 없다)
+	roomFullMsg = "이미 두 명이 들어간 방입니다"
 )
 
 // normalizeRoomCode 입력 코드 정규화 — 앞뒤 공백 제거·대문자화.
@@ -49,4 +53,14 @@ func takenCodes[T any](lobbies map[string]T) map[string]bool {
 		taken[code] = true
 	}
 	return taken
+}
+
+// resolveRoomCode join payload 의 room 값을 방 코드로 바꾼다. "NEW" 면 rooms 에
+// 없는 코드를 새로 발급하고, 빈 문자열은 그대로 돌려준다 (공용 매칭).
+func resolveRoomCode[T any](roomField string, rooms map[string]T) string {
+	code := normalizeRoomCode(roomField)
+	if code == roomCodeNew {
+		return generateRoomCode(rand.New(rand.NewSource(rand.Int63())), takenCodes(rooms))
+	}
+	return code
 }
