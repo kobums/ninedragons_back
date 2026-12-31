@@ -18,6 +18,9 @@ type jhRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[JHRole]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
 }
 
 type JHHub struct {
@@ -29,6 +32,9 @@ type JHHub struct {
 
 	// 상대를 기다리는 방
 	waitingRoom *jhRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 코드를 쥐고 있고, 방이 없어지거나 판이 끝난 뒤 같은 코드로 새 방이 열리면 놓는다
+	privateRooms map[string]*jhRoom
 
 	// 클라이언트 등록
 	register chan *JHClient
@@ -60,6 +66,7 @@ func NewJHHub() *JHHub {
 		unregister:     make(chan *JHClient),
 		clients:        make(map[*JHClient]bool),
 		rooms:          make(map[string]*jhRoom),
+		privateRooms:   make(map[string]*jhRoom),
 		gameMessage:    make(chan JHGameMessage),
 		roomExpired:    make(chan string, 8),
 		sessionManager: newSessionManager[*JHClient](),
@@ -133,23 +140,22 @@ func (h *JHHub) handleJoinGame(client *JHClient, msg JHMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다
+	code, validCode := resolveRoomCode(payload.Room, h.privateRooms)
+	if !validCode {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
+	if room := h.privateRooms[code]; room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendError(client, roomFullMsg)
+		return
+	}
+
 	client.Name = payload.PlayerName
 	client.SessionID = uuid.New().String()
 	h.sessions[client.SessionID] = client
 
-	var room *jhRoom
-	if h.waitingRoom == nil {
-		game := NewJHGame(uuid.New().String())
-		room = &jhRoom{Game: game, Clients: map[JHRole]*JHClient{}}
-		h.waitingRoom = room
-		lobbySetWaiting("jekyllhyde", true)
-		h.rooms[game.ID] = room
-		log.Printf("[JH] Created new game %s", game.ID)
-	} else {
-		room = h.waitingRoom
-		h.waitingRoom = nil
-		lobbySetWaiting("jekyllhyde", false)
-	}
+	room := h.roomForJoin(code)
 
 	role, err := room.Game.AddPlayer(client.Name)
 	if err != nil {
@@ -162,8 +168,10 @@ func (h *JHHub) handleJoinGame(client *JHClient, msg JHMessage) {
 
 	log.Printf("[지킬앤하이드][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, jhRoleLabel(role), displayName(client.Name), len(room.Game.Names))
-	notifyJoin("지킬앤하이드", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), jhRoleLabel(role), len(room.Game.Names)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("지킬앤하이드", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), jhRoleLabel(role), len(room.Game.Names)))
+	}
 
 	h.sendToClient(client, JHMessage{
 		Type: JHMsgPlayerJoined,
@@ -171,6 +179,7 @@ func (h *JHHub) handleJoinGame(client *JHClient, msg JHMessage) {
 			"yourRole":  role,
 			"gameId":    room.Game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 
@@ -181,6 +190,43 @@ func (h *JHHub) handleJoinGame(client *JHClient, msg JHMessage) {
 			Type:    JHMsgWaitingPlayer,
 			Payload: map[string]string{"message": "상대방을 기다리는 중..."},
 		})
+	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+func (h *JHHub) roomForJoin(code string) *jhRoom {
+	if code == "" {
+		if room := h.waitingRoom; room != nil {
+			h.waitingRoom = nil
+			lobbySetWaiting("jekyllhyde", false)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &jhRoom{Game: NewJHGame(uuid.New().String()), Clients: map[JHRole]*JHClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRoom = room
+		lobbySetWaiting("jekyllhyde", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[JH] Created new game %s (code=%q)", room.Game.ID, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *JHHub) closeRoom(room *jhRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	if h.waitingRoom == room {
+		h.waitingRoom = nil
+		lobbySetWaiting("jekyllhyde", false)
 	}
 }
 
@@ -497,6 +543,7 @@ func (h *JHHub) restartRematch(room *jhRoom) {
 				"yourRole":  role,
 				"gameId":    game.ID,
 				"sessionId": c.SessionID,
+				"roomCode":  room.Code,
 			},
 		})
 	}
@@ -522,7 +569,7 @@ func (h *JHHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 // ==================== 재접속 / 연결 끊김 ====================
@@ -545,11 +592,7 @@ func (h *JHHub) handleDisconnect(client *JHClient) {
 
 	// 상대를 기다리던 방은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-			h.waitingRoom = nil
-			lobbySetWaiting("jekyllhyde", false)
-		}
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -601,11 +644,7 @@ func (h *JHHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("jekyllhyde", false)
-	}
+	h.closeRoom(room)
 }
 
 // handleRejoin 세션 ID로 기존 게임에 재접속

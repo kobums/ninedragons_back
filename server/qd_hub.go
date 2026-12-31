@@ -18,6 +18,9 @@ type qdRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[QDSide]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
 }
 
 type QDHub struct {
@@ -29,6 +32,9 @@ type QDHub struct {
 
 	// 상대를 기다리는 방
 	waitingRoom *qdRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 코드를 쥐고 있고, 방이 없어지거나 판이 끝난 뒤 같은 코드로 새 방이 열리면 놓는다
+	privateRooms map[string]*qdRoom
 
 	// 클라이언트 등록
 	register chan *QDClient
@@ -60,6 +66,7 @@ func NewQDHub() *QDHub {
 		unregister:     make(chan *QDClient),
 		clients:        make(map[*QDClient]bool),
 		rooms:          make(map[string]*qdRoom),
+		privateRooms:   make(map[string]*qdRoom),
 		gameMessage:    make(chan QDGameMessage),
 		roomExpired:    make(chan string, 8),
 		sessionManager: newSessionManager[*QDClient](),
@@ -126,6 +133,17 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다 (봇전은 방을 쓰지 않는다)
+	code, validCode := resolveRoomCode(payload.Room, h.privateRooms)
+	if !payload.VsBot && !validCode {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
+	if room := h.privateRooms[code]; !payload.VsBot && room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendError(client, roomFullMsg)
+		return
+	}
+
 	client.Name = payload.PlayerName
 	client.SessionID = uuid.New().String()
 	h.sessions[client.SessionID] = client
@@ -162,19 +180,7 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 		return
 	}
 
-	var room *qdRoom
-	if h.waitingRoom == nil {
-		game := NewQDGame(uuid.New().String())
-		room = &qdRoom{Game: game, Clients: map[QDSide]*QDClient{}}
-		h.waitingRoom = room
-		lobbySetWaiting("quoridor", true)
-		h.rooms[game.ID] = room
-		log.Printf("[QD] Created new game %s", game.ID)
-	} else {
-		room = h.waitingRoom
-		h.waitingRoom = nil
-		lobbySetWaiting("quoridor", false)
-	}
+	room := h.roomForJoin(code)
 
 	side, err := room.Game.AddPlayer(client.Name)
 	if err != nil {
@@ -187,8 +193,10 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 
 	log.Printf("[쿼리도][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, qdSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notifyJoin("쿼리도", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), qdSideLabel(side), len(room.Game.Names)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("쿼리도", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), qdSideLabel(side), len(room.Game.Names)))
+	}
 
 	h.sendToClient(client, QDMessage{
 		Type: QDMsgPlayerJoined,
@@ -196,6 +204,7 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 			"yourSide":  side,
 			"gameId":    room.Game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 
@@ -206,6 +215,43 @@ func (h *QDHub) handleJoinGame(client *QDClient, msg QDMessage) {
 			Type:    QDMsgWaitingPlayer,
 			Payload: map[string]string{"message": "상대방을 기다리는 중..."},
 		})
+	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+func (h *QDHub) roomForJoin(code string) *qdRoom {
+	if code == "" {
+		if room := h.waitingRoom; room != nil {
+			h.waitingRoom = nil
+			lobbySetWaiting("quoridor", false)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &qdRoom{Game: NewQDGame(uuid.New().String()), Clients: map[QDSide]*QDClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRoom = room
+		lobbySetWaiting("quoridor", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[QD] Created new game %s (code=%q)", room.Game.ID, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *QDHub) closeRoom(room *qdRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	if h.waitingRoom == room {
+		h.waitingRoom = nil
+		lobbySetWaiting("quoridor", false)
 	}
 }
 
@@ -430,6 +476,7 @@ func (h *QDHub) restartRematch(room *qdRoom) {
 				"yourSide":  side,
 				"gameId":    game.ID,
 				"sessionId": c.SessionID,
+				"roomCode":  room.Code,
 			},
 		})
 	}
@@ -460,7 +507,7 @@ func (h *QDHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 // ==================== 재접속 / 연결 끊김 ====================
@@ -483,11 +530,7 @@ func (h *QDHub) handleDisconnect(client *QDClient) {
 
 	// 상대를 기다리던 방은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-			h.waitingRoom = nil
-			lobbySetWaiting("quoridor", false)
-		}
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -537,11 +580,7 @@ func (h *QDHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	if h.waitingRoom != nil && h.waitingRoom.Game.ID == room.Game.ID {
-		h.waitingRoom = nil
-		lobbySetWaiting("quoridor", false)
-	}
+	h.closeRoom(room)
 }
 
 // handleRejoin 세션 ID로 기존 게임에 재접속

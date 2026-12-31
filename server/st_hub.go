@@ -18,6 +18,13 @@ type stRoom struct {
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[STSide]bool
 	CleanupTimer *time.Timer
+
+	// Code 사설 방 초대 코드 (공용 매칭은 "")
+	Code string
+
+	// ModeOpen 모드를 모르는 사람이 코드만으로 연 방. 모드를 아는 사람(방을 만든
+	// 사람이나 초대 링크로 온 사람)이 들어오면 그 모드로 정한다
+	ModeOpen bool
 }
 
 type STHub struct {
@@ -29,6 +36,9 @@ type STHub struct {
 
 	// 모드별(기본/전술) 상대를 기다리는 방
 	waitingRooms map[bool]*stRoom
+
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 코드를 쥐고 있고, 방이 없어지거나 판이 끝난 뒤 같은 코드로 새 방이 열리면 놓는다
+	privateRooms map[string]*stRoom
 
 	// 클라이언트 등록
 	register chan *STClient
@@ -60,6 +70,7 @@ func NewSTHub() *STHub {
 		unregister:     make(chan *STClient),
 		clients:        make(map[*STClient]bool),
 		rooms:          make(map[string]*stRoom),
+		privateRooms:   make(map[string]*stRoom),
 		waitingRooms:   make(map[bool]*stRoom),
 		gameMessage:    make(chan STGameMessage),
 		roomExpired:    make(chan string, 8),
@@ -140,24 +151,30 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 	// 초기 게임군은 playerName, 이후 게임군은 name — 양쪽 표기를 받는다
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
+	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다
+	code, validCode := resolveRoomCode(payload.Room, h.privateRooms)
+	if !validCode {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
+	if room := h.privateRooms[code]; room != nil && room.Game.Ready && room.CleanupTimer == nil {
+		h.sendError(client, roomFullMsg)
+		return
+	}
+
 	client.Name = payload.PlayerName
 	client.SessionID = uuid.New().String()
 	h.sessions[client.SessionID] = client
 
 	tacticMode := payload.Mode == "tactic"
+	modeKnown := tacticMode || payload.Mode == "basic"
 
-	var room *stRoom
-	if h.waitingRooms[tacticMode] == nil {
-		game := NewSTGame(uuid.New().String(), tacticMode)
-		room = &stRoom{Game: game, Clients: map[STSide]*STClient{}}
-		h.waitingRooms[tacticMode] = room
-		lobbySetWaiting("schottentotten", true)
-		h.rooms[game.ID] = room
-		log.Printf("[ST] Created new game %s (tactic=%v)", game.ID, tacticMode)
-	} else {
-		room = h.waitingRooms[tacticMode]
-		delete(h.waitingRooms, tacticMode)
-		lobbySetWaiting("schottentotten", stAnyWaiting(h))
+	room := h.roomForJoin(code, tacticMode)
+	if len(room.Clients) == 0 {
+		room.ModeOpen = !modeKnown
+	} else if room.ModeOpen && modeKnown {
+		room.Game.TacticMode = tacticMode
+		room.ModeOpen = false
 	}
 
 	side, err := room.Game.AddPlayer(client.Name)
@@ -171,8 +188,10 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 
 	log.Printf("[쇼텐토텐][입장] game=%s | %s=%s 게임 입장 (%d/2)",
 		room.Game.ID, stSideLabel(side), displayName(client.Name), len(room.Game.Names))
-	notifyJoin("쇼텐토텐", fmt.Sprintf("%s(%s) 입장 (%d/2)",
-		displayName(client.Name), stSideLabel(side), len(room.Game.Names)))
+	if room.Code == "" { // 사설 방 입장은 조용히
+		notifyJoin("쇼텐토텐", fmt.Sprintf("%s(%s) 입장 (%d/2)",
+			displayName(client.Name), stSideLabel(side), len(room.Game.Names)))
+	}
 
 	h.sendToClient(client, STMessage{
 		Type: STMsgPlayerJoined,
@@ -180,6 +199,7 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 			"yourSide":  side,
 			"gameId":    room.Game.ID,
 			"sessionId": client.SessionID,
+			"roomCode":  room.Code,
 		},
 	})
 
@@ -191,6 +211,40 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 			Payload: map[string]string{"message": "상대방을 기다리는 중..."},
 		})
 	}
+}
+
+// roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
+// 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
+// 전술 카드 여부는 방을 연 사람이 정한다 (모르고 열었으면 ModeOpen).
+func (h *STHub) roomForJoin(code string, tacticMode bool) *stRoom {
+	if code == "" {
+		if room := h.waitingRooms[tacticMode]; room != nil {
+			h.clearWaiting(room)
+			return room
+		}
+	} else if room := h.privateRooms[code]; room != nil && room.CleanupTimer == nil {
+		return room
+	}
+
+	room := &stRoom{Game: NewSTGame(uuid.New().String(), tacticMode), Clients: map[STSide]*STClient{}, Code: code}
+	h.rooms[room.Game.ID] = room
+	if code == "" {
+		h.waitingRooms[tacticMode] = room
+		lobbySetWaiting("schottentotten", true)
+	} else {
+		h.privateRooms[code] = room
+	}
+	log.Printf("[ST] Created new game %s (tactic=%v, code=%q)", room.Game.ID, tacticMode, code)
+	return room
+}
+
+// closeRoom 방을 없앤다. 공용 대기 자리였으면 비우고, 사설 방이면 코드를 돌려놓는다.
+func (h *STHub) closeRoom(room *stRoom) {
+	delete(h.rooms, room.Game.ID)
+	if h.privateRooms[room.Code] == room { // 같은 코드로 이미 새 방이 열렸으면 그대로 둔다
+		delete(h.privateRooms, room.Code)
+	}
+	h.clearWaiting(room)
 }
 
 func (h *STHub) startGame(room *stRoom) {
@@ -594,6 +648,7 @@ func (h *STHub) restartRematch(room *stRoom) {
 				"yourSide":  side,
 				"gameId":    game.ID,
 				"sessionId": c.SessionID,
+				"roomCode":  room.Code,
 			},
 		})
 	}
@@ -621,7 +676,7 @@ func (h *STHub) handleRoomExpired(gameID string) {
 		c.SessionID = ""
 		c.GameID = ""
 	}
-	delete(h.rooms, gameID)
+	h.closeRoom(room)
 }
 
 // ==================== 재접속 / 연결 끊김 ====================
@@ -644,8 +699,7 @@ func (h *STHub) handleDisconnect(client *STClient) {
 
 	// 상대를 기다리던 방은 유지할 이유가 없으니 즉시 정리
 	if !room.Game.Ready {
-		delete(h.rooms, room.Game.ID)
-		h.clearWaiting(room)
+		h.closeRoom(room)
 		h.drop(client.SessionID)
 		return
 	}
@@ -697,8 +751,7 @@ func (h *STHub) handleGraceExpired(sessionID string) {
 		opponent.GameID = ""
 	}
 
-	delete(h.rooms, room.Game.ID)
-	h.clearWaiting(room)
+	h.closeRoom(room)
 }
 
 // clearWaiting 대기 큐에서 해당 방을 제거한다
