@@ -37,7 +37,7 @@ type Hub struct {
 	// 상대를 기다리는 방
 	waitingRoom *ndRoom
 
-	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 방이 없어질 때까지 코드를 쥐고 있는다
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 코드를 쥐고 있고, 방이 없어지거나 판이 끝난 뒤 같은 코드로 새 방이 열리면 놓는다
 	privateRooms map[string]*ndRoom
 
 	// 클라이언트 등록
@@ -320,7 +320,11 @@ func (h *Hub) handleJoinGame(client *Client, msg Message) {
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
 	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다 (봇전은 방을 쓰지 않는다)
-	code := resolveRoomCode(payload.Room, h.privateRooms)
+	code, validCode := resolveRoomCode(payload.Room, h.privateRooms)
+	if !payload.VsBot && !validCode {
+		h.sendToClient(client, Message{Type: MsgError, Payload: ErrorPayload{Message: roomCodeInvalidMsg}})
+		return
+	}
 	if room := h.privateRooms[code]; !payload.VsBot && room != nil && room.Game.Ready && room.CleanupTimer == nil {
 		h.sendToClient(client, Message{Type: MsgError, Payload: ErrorPayload{Message: roomFullMsg}})
 		return
@@ -698,6 +702,7 @@ func (h *Hub) restartRematch(room *ndRoom) {
 				"yourColor": c.Color,
 				"gameId":    game.ID,
 				"sessionId": c.SessionID,
+				"roomCode":  room.Code,
 			},
 		})
 	}

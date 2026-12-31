@@ -21,6 +21,10 @@ type stRoom struct {
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
+
+	// ModeOpen 모드를 모르는 사람이 코드만으로 연 방. 모드를 아는 사람(방을 만든
+	// 사람이나 초대 링크로 온 사람)이 들어오면 그 모드로 정한다
+	ModeOpen bool
 }
 
 type STHub struct {
@@ -33,7 +37,7 @@ type STHub struct {
 	// 모드별(기본/전술) 상대를 기다리는 방
 	waitingRooms map[bool]*stRoom
 
-	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 방이 없어질 때까지 코드를 쥐고 있는다
+	// 사설 방 (초대 코드 → 방). 시작한 뒤에도 코드를 쥐고 있고, 방이 없어지거나 판이 끝난 뒤 같은 코드로 새 방이 열리면 놓는다
 	privateRooms map[string]*stRoom
 
 	// 클라이언트 등록
@@ -148,7 +152,11 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 	payload.PlayerName = resolveJoinName(payloadBytes, payload.PlayerName)
 
 	// 방 코드가 있으면 그 사설 방으로, 없으면 공용 매칭으로 간다
-	code := resolveRoomCode(payload.Room, h.privateRooms)
+	code, validCode := resolveRoomCode(payload.Room, h.privateRooms)
+	if !validCode {
+		h.sendError(client, roomCodeInvalidMsg)
+		return
+	}
 	if room := h.privateRooms[code]; room != nil && room.Game.Ready && room.CleanupTimer == nil {
 		h.sendError(client, roomFullMsg)
 		return
@@ -159,8 +167,15 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 	h.sessions[client.SessionID] = client
 
 	tacticMode := payload.Mode == "tactic"
+	modeKnown := tacticMode || payload.Mode == "basic"
 
 	room := h.roomForJoin(code, tacticMode)
+	if len(room.Clients) == 0 {
+		room.ModeOpen = !modeKnown
+	} else if room.ModeOpen && modeKnown {
+		room.Game.TacticMode = tacticMode
+		room.ModeOpen = false
+	}
 
 	side, err := room.Game.AddPlayer(client.Name)
 	if err != nil {
@@ -200,7 +215,7 @@ func (h *STHub) handleJoinGame(client *STClient, msg STMessage) {
 
 // roomForJoin 입장할 방을 찾거나 만든다. 코드가 없으면 공용 대기방, 있으면 그 코드의 사설 방.
 // 판이 끝나 재대결을 기다리는 방의 코드로 들어오면 같은 코드로 새 방을 연다.
-// 전술 카드 여부는 방을 만든 사람이 정한다.
+// 전술 카드 여부는 방을 연 사람이 정한다 (모르고 열었으면 ModeOpen).
 func (h *STHub) roomForJoin(code string, tacticMode bool) *stRoom {
 	if code == "" {
 		if room := h.waitingRooms[tacticMode]; room != nil {
@@ -633,6 +648,7 @@ func (h *STHub) restartRematch(room *stRoom) {
 				"yourSide":  side,
 				"gameId":    game.ID,
 				"sessionId": c.SessionID,
+				"roomCode":  room.Code,
 			},
 		})
 	}
