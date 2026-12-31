@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"time"
 
@@ -13,9 +14,9 @@ const (
 	pongWait   = 60 * time.Second
 	pingPeriod = (pongWait * 9) / 10
 
-	// maxMessageSize 클라이언트가 보내는 메시지 하나의 최대 바이트. 이름·단어·카드
-	// 묶음 정도라 정상 메시지는 1KB 를 넘지 않는다. 넘으면 연결을 끊는다.
-	maxMessageSize = 4096
+	// maxMessageSize 클라이언트가 보내는 메시지 하나의 최대 바이트. 넘으면 연결을 끊는다.
+	// 대부분 1KB 를 넘지 않고, 가장 긴 것은 리코셰의 99수 증명(약 3.3KB)이다.
+	maxMessageSize = 8192
 )
 
 var upgrader = websocket.Upgrader{
@@ -85,6 +86,8 @@ func readLoop[M any](conn *websocket.Conn, logPrefix string, deliver func(M), un
 		if err != nil {
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
 				log.Printf(logPrefix+"error: %v", err)
+			} else if errors.Is(err, websocket.ErrReadLimit) {
+				log.Printf(logPrefix+"메시지가 %d바이트를 넘어 연결을 끊음", maxMessageSize)
 			}
 			break
 		}
