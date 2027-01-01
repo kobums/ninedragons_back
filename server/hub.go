@@ -647,7 +647,7 @@ func (h *Hub) handlePlayTile(client *Client, msg Message) {
 			// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 			room.Rematch = map[PlayerColor]bool{}
 			gameID := game.ID
-			room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
+			room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 		}
 	}
 }

@@ -451,7 +451,7 @@ func (h *CKHub) finishIfOver(room *ckRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[CKColor]bool{}
 	gameID := game.ID
-	room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // recordResult 경기 로그·ntfy·전적 기록

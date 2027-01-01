@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // ndRejoinFinished 끝난 판에 재접속해 결과와 재대결 창의 상태를 받는다
@@ -47,6 +48,26 @@ func TestRejoinFinishedGameAcceptsRematch(t *testing.T) {
 	back.send(t, Message{Type: MsgRematch})
 	c1.waitFor(t, MsgGameStart)
 	back.waitFor(t, MsgGameStart)
+}
+
+// TestGraceDoesNotCloseRematchWindow 판이 끝나기 직전에 끊긴 사람의 유예가 먼저 끝나도
+// 재대결 창은 닫히지 않는다
+func TestGraceDoesNotCloseRematchWindow(t *testing.T) {
+	_, url, cleanup := newTestServer(t, 200*time.Millisecond)
+	defer cleanup()
+	c1, c2, session1, _ := joinTwoPlayers(t, url)
+	defer c2.conn.Close()
+	ndPlayHumansUntilLastTile(t, c1, c2)
+
+	c1.conn.Close()
+	c2.waitFor(t, MsgOpponentDisconnected)
+	c2.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: 5}})
+	c2.waitFor(t, MsgGameOver)
+
+	time.Sleep(350 * time.Millisecond) // 유예(0.2초)는 지나고 창(0.7초)은 열려 있다
+	back, _ := ndRejoinFinished(t, url, session1)
+	back.send(t, Message{Type: MsgRematch})
+	c2.waitFor(t, MsgRematchOffer)
 }
 
 // TestRejectedRematchIsForgotten 상대가 없어 거절된 신청은 남지 않는다.
@@ -105,12 +126,10 @@ func TestPairSnapshotsCarryPhase(t *testing.T) {
 		a, b := dial(), dial()
 		_, code := pairJoin(t, a, hub, "가", "NEW")
 		pairJoin(t, b, hub, "나", code)
-		first := a.waitMatch(t, "시작", func(m rawEnvelope) bool {
-			return m.Type == hub.stateType || strings.HasSuffix(m.Type, "game_start")
-		})
-		if first.Type != hub.stateType {
+		if hub.stateType == string(MsgGameState) || hub.stateType == string(NCMsgGameState) {
 			return
 		}
+		first := a.waitMatch(t, "첫 스냅샷", func(m rawEnvelope) bool { return m.Type == hub.stateType })
 		if phase, _ := asPayloadMap(t, first.Payload)["phase"].(string); phase == "" || phase == "game_over" {
 			t.Fatalf("첫 스냅샷의 phase = %q", phase)
 		}

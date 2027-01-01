@@ -13,7 +13,15 @@ type rematchTimer struct {
 }
 
 // openRematchWindow 재대결 창을 연다. 신청 없이 rematchWindow 가 지나면 onClose 를 부른다.
-func openRematchWindow(onClose func()) *rematchTimer {
+// 판이 끝나기 전에 끊긴 사람의 유예 타이머는 멈춘다. 그대로 두면 유예가 먼저 끝나
+// 창이 일찍 닫힌다. 이때부터 세션은 창이 닫힐 때 함께 정리된다.
+func openRematchWindow[K comparable, C sessionClient](s *sessionManager[C], seats map[K]C, onClose func()) *rematchTimer {
+	var empty C
+	for _, c := range seats {
+		if c != empty {
+			s.cancelGrace(c.SessionKey())
+		}
+	}
 	return &rematchTimer{
 		Timer:    time.AfterFunc(rematchWindow, onClose),
 		closesAt: time.Now().Add(rematchWindow),
