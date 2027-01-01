@@ -142,7 +142,7 @@ type NBGameStatePayload struct {
 	CurrentSide NBSide  `json:"currentSide"`
 	FirstName   string  `json:"firstName"`
 	SecondName  string  `json:"secondName"`
-	Phase       NBPhase `json:"phase"` // "setup" | "play"
+	Phase       NBPhase `json:"phase"` // "setup" | "play" | "game_over"
 
 	Digits    int `json:"digits"`
 	MaxRounds int `json:"maxRounds"`

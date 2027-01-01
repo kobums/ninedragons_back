@@ -379,10 +379,10 @@ func buildNBState(game *NBGame, viewer NBSide, opponentConnected bool) NBGameSta
 	}
 	_, opponentReady := game.Secrets[opponent]
 
-	// 와이어의 phase 는 setup·play 뿐이다. 종료 뒤(재대결 창에서 재접속)에는 마지막 단계였던 play 로 보낸다.
+	// 시작 전 대기 단계(lobby)는 화면에 없는 단계라 setup 으로 보낸다
 	phase := NBPhaseSetup
 	if game.Phase == NBPhasePlay || game.Phase == NBPhaseGameOver {
-		phase = NBPhasePlay
+		phase = game.Phase
 	}
 
 	return NBGameStatePayload{
