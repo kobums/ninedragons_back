@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"sort"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,7 +16,7 @@ type ncRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[TeamColor]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -253,6 +252,29 @@ func (h *NCHub) handleRejoin(client *NCClient, msg NCMessage) {
 		Type:    NCMsgGameState,
 		Payload: h.buildGameState(room, client.Team),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if over, _ := room.Game.IsGameOver(); over {
+		otherTeam := Team2
+		if client.Team == Team2 {
+			otherTeam = Team1
+		}
+		h.sendToClient(client, NCMessage{
+			Type:    NCMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Team], room.Rematch[otherTeam]),
+		})
+		h.sendToClient(client, NCMessage{Type: NCMsgGameOver, Payload: ncGameOverPayload(room.Game)})
+	}
+}
+
+// ncGameOverPayload 끝난 판의 결과
+func ncGameOverPayload(game *NCGame) NCGameOverPayload {
+	_, reason := game.IsGameOver()
+	return NCGameOverPayload{
+		Winner:     game.GetWinner(),
+		Team1Score: game.Team1Score,
+		Team2Score: game.Team2Score,
+		Reason:     reason,
+	}
 }
 
 // buildGameState 재접속 복원용 게임 상태 스냅샷
@@ -263,6 +285,7 @@ func (h *NCHub) buildGameState(room *ncRoom, yourTeam TeamColor) NCGameStatePayl
 		opponentTeam = Team2
 	}
 
+	over, _ := game.IsGameOver()
 	opponentConnected := false
 	if opponent := room.Clients[opponentTeam]; opponent != nil && opponent.Connected {
 		opponentConnected = true
@@ -301,6 +324,7 @@ func (h *NCHub) buildGameState(room *ncRoom, yourTeam TeamColor) NCGameStatePayl
 		OpponentUsedHiddenThisRound: opponentSubmit != nil && opponentSubmit.UseHidden,
 		YourBlockChoiceMade:         yourSubmit != nil && yourSubmit.SelectedBlockChoice != 0,
 		OpponentConnected:           opponentConnected,
+		IsOver:                      over,
 	}
 }
 
@@ -583,24 +607,15 @@ func (h *NCHub) tryProcessRound(room *ncRoom) {
 		return
 	}
 
-	winner := game.GetWinner()
-	h.broadcastToRoom(room, NCMessage{
-		Type: NCMsgGameOver,
-		Payload: NCGameOverPayload{
-			Winner:     winner,
-			Team1Score: game.Team1Score,
-			Team2Score: game.Team2Score,
-			Reason:     reason,
-		},
-	})
+	h.broadcastToRoom(room, NCMessage{Type: NCMsgGameOver, Payload: ncGameOverPayload(game)})
 
 	// 경기 결과 로그
-	h.logMatchResult(game, winner, reason)
+	h.logMatchResult(game, game.GetWinner(), reason)
 
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[TeamColor]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // handleRematch 게임 종료 후 재대결 신청. 봇전은 즉시, 사람전은 양쪽 신청 시 재시작.
@@ -615,8 +630,6 @@ func (h *NCHub) handleRematch(client *NCClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[TeamColor]bool{}
 	}
-	room.Rematch[client.Team] = true
-
 	otherTeam := Team2
 	if client.Team == Team2 {
 		otherTeam = Team1
@@ -626,6 +639,7 @@ func (h *NCHub) handleRematch(client *NCClient) {
 		h.sendToClient(client, NCMessage{Type: NCMsgError, Payload: ErrorPayload{Message: opponentLeftMsg}})
 		return
 	}
+	room.Rematch[client.Team] = true
 	if opponent.Bot || room.Rematch[otherTeam] {
 		h.restartRematch(room)
 		return

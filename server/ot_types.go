@@ -55,6 +55,7 @@ const (
 	OTMsgEvent                OTMessageType = "ot_event"
 	OTMsgGameOver             OTMessageType = "ot_game_over"
 	OTMsgRematchOffer         OTMessageType = "ot_rematch_offer"
+	OTMsgRematchStatus        OTMessageType = "ot_rematch_status"
 	OTMsgOpponentDisconnected OTMessageType = "ot_opponent_disconnected"
 	OTMsgOpponentReconnected  OTMessageType = "ot_opponent_reconnected"
 	OTMsgSessionExpired       OTMessageType = "ot_session_expired"

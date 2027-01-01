@@ -65,6 +65,7 @@ const (
 	CKMsgEvent                CKMessageType = "ck_event"
 	CKMsgGameOver             CKMessageType = "ck_game_over"
 	CKMsgRematchOffer         CKMessageType = "ck_rematch_offer"
+	CKMsgRematchStatus        CKMessageType = "ck_rematch_status"
 	CKMsgOpponentDisconnected CKMessageType = "ck_opponent_disconnected"
 	CKMsgOpponentReconnected  CKMessageType = "ck_opponent_reconnected"
 	CKMsgSessionExpired       CKMessageType = "ck_session_expired"
@@ -152,6 +153,7 @@ type CKMovePayload struct {
 // CKGameStatePayload 게임 스냅샷. 은닉 정보가 없어 YourColor 외에는 양측 동일하다.
 type CKGameStatePayload struct {
 	GameID       string  `json:"gameId"`
+	Phase        CKPhase `json:"phase"`
 	YourColor    CKColor `json:"yourColor"`
 	CurrentColor CKColor `json:"currentColor"`
 	BlackName    string  `json:"blackName"`

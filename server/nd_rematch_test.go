@@ -46,6 +46,36 @@ func TestNDRematchVsBot(t *testing.T) {
 	}
 }
 
+// ndPlayHumansUntilLastTile 파랑(c1)이 이기는 대본으로 빨강(c2)의 마지막 타일(5)만 남긴다
+func ndPlayHumansUntilLastTile(t *testing.T, c1, c2 *testClient) {
+	t.Helper()
+	// 파랑(선공)이 매 라운드 이기는 대본 (1 vs 9 특수 규칙 회피)
+	blueTiles := []int{5, 6, 7, 8, 9}
+	redTiles := []int{4, 3, 2, 1}
+	for i, tile := range blueTiles {
+		c1.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: tile}})
+		c2.waitFor(t, MsgTilePlayed)
+		if i == len(redTiles) {
+			return
+		}
+		c2.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: redTiles[i]}})
+		c1.waitFor(t, MsgRoundResult)
+		c2.waitFor(t, MsgRoundResult)
+	}
+}
+
+// ndPlayHumansToGameOver 파랑(c1)이 이기는 대본으로 사람전을 끝낸다
+func ndPlayHumansToGameOver(t *testing.T, c1, c2 *testClient) {
+	t.Helper()
+	ndPlayHumansUntilLastTile(t, c1, c2)
+	c2.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: 5}})
+	over := payloadMap(t, c1.waitFor(t, MsgGameOver))
+	if over["winner"] != string(Blue) {
+		t.Fatalf("winner = %v, want blue", over["winner"])
+	}
+	c2.waitFor(t, MsgGameOver)
+}
+
 // TestNDRematchOfferHumans 사람전 재대결: 한쪽 신청 → 상대 제안 수신 → 수락 시 재시작
 func TestNDRematchOfferHumans(t *testing.T) {
 	_, url, cleanup := newTestServer(t, defaultDisconnectGrace)
@@ -55,21 +85,7 @@ func TestNDRematchOfferHumans(t *testing.T) {
 	defer c1.conn.Close()
 	defer c2.conn.Close()
 
-	// 파랑(선공)이 매 라운드 이기는 대본으로 5선승 완주 (1 vs 9 특수 규칙 회피)
-	blueTiles := []int{5, 6, 7, 8, 9}
-	redTiles := []int{4, 3, 2, 1, 5}
-	for i := 0; i < 5; i++ {
-		c1.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: blueTiles[i]}})
-		c2.waitFor(t, MsgTilePlayed)
-		c2.send(t, Message{Type: MsgPlayTile, Payload: PlayTilePayload{Tile: redTiles[i]}})
-		c1.waitFor(t, MsgRoundResult)
-		c2.waitFor(t, MsgRoundResult)
-	}
-	over := payloadMap(t, c1.waitFor(t, MsgGameOver))
-	if over["winner"] != string(Blue) {
-		t.Fatalf("winner = %v, want blue", over["winner"])
-	}
-	c2.waitFor(t, MsgGameOver)
+	ndPlayHumansToGameOver(t, c1, c2)
 
 	// 한쪽 신청 → 상대가 제안을 받고 수락하면 같은 방에서 재시작
 	c1.send(t, Message{Type: MsgRematch})

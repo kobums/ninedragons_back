@@ -17,7 +17,7 @@ type qdRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[QDSide]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -413,7 +413,7 @@ func (h *QDHub) finishIfOver(room *qdRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[QDSide]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // handleRematch 게임 종료 후 재대결 신청. 봇전은 즉시, 사람전은 양쪽 신청 시 재시작.
@@ -425,13 +425,12 @@ func (h *QDHub) handleRematch(client *QDClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[QDSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[qdOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[qdOther(client.Side)] {
 		h.restartRematch(room)
 		return
@@ -652,6 +651,10 @@ func (h *QDHub) handleRejoin(client *QDClient, msg QDMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == QDPhaseGameOver {
+		h.sendToClient(client, QDMessage{
+			Type:    QDMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Side], room.Rematch[qdOther(client.Side)]),
+		})
 		h.sendToClient(client, QDMessage{Type: QDMsgGameOver, Payload: qdGameOverPayload(room.Game)})
 	}
 }

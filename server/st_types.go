@@ -92,6 +92,7 @@ const (
 	STMsgOpponentReconnected  STMessageType = "st_opponent_reconnected"
 	STMsgSessionExpired       STMessageType = "st_session_expired"
 	STMsgRematchOffer         STMessageType = "st_rematch_offer"
+	STMsgRematchStatus        STMessageType = "st_rematch_status"
 	STMsgError                STMessageType = "st_error"
 )
 

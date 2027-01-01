@@ -17,7 +17,7 @@ type stRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[STSide]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -590,7 +590,7 @@ func (h *STHub) finishIfOver(room *stRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[STSide]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // handleRematch 게임 종료 후 재대결 신청. 양쪽 모두 신청하면 재시작.
@@ -602,13 +602,12 @@ func (h *STHub) handleRematch(client *STClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[STSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[stOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[stOther(client.Side)] {
 		h.restartRematch(room)
 		return
@@ -833,6 +832,10 @@ func (h *STHub) handleRejoin(client *STClient, msg STMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == STPhaseGameOver {
+		h.sendToClient(client, STMessage{
+			Type:    STMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Side], room.Rematch[stOther(client.Side)]),
+		})
 		h.sendToClient(client, STMessage{Type: STMsgGameOver, Payload: stGameOverPayload(room.Game)})
 	}
 }

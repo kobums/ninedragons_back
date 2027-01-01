@@ -63,6 +63,7 @@ const (
 	LCMsgEvent                LCMessageType = "lc_event"
 	LCMsgGameOver             LCMessageType = "lc_game_over"
 	LCMsgRematchOffer         LCMessageType = "lc_rematch_offer"
+	LCMsgRematchStatus        LCMessageType = "lc_rematch_status"
 	LCMsgOpponentDisconnected LCMessageType = "lc_opponent_disconnected"
 	LCMsgOpponentReconnected  LCMessageType = "lc_opponent_reconnected"
 	LCMsgSessionExpired       LCMessageType = "lc_session_expired"

@@ -55,6 +55,7 @@ const (
 	SMMsgEvent                SMMessageType = "sm_event"
 	SMMsgGameOver             SMMessageType = "sm_game_over"
 	SMMsgRematchOffer         SMMessageType = "sm_rematch_offer"
+	SMMsgRematchStatus        SMMessageType = "sm_rematch_status"
 	SMMsgOpponentDisconnected SMMessageType = "sm_opponent_disconnected"
 	SMMsgOpponentReconnected  SMMessageType = "sm_opponent_reconnected"
 	SMMsgSessionExpired       SMMessageType = "sm_session_expired"
@@ -126,6 +127,7 @@ type SMMovePayload struct {
 // SMGameStatePayload 게임 스냅샷. 은닉 정보가 없어 YourColor 외에는 양측 동일하다.
 type SMGameStatePayload struct {
 	GameID       string  `json:"gameId"`
+	Phase        SMPhase `json:"phase"`
 	YourColor    SMColor `json:"yourColor"`
 	CurrentColor SMColor `json:"currentColor"`
 	RedName      string  `json:"redName"`

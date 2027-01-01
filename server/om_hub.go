@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,7 +16,7 @@ type omRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[OMColor]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -342,6 +341,7 @@ func (h *OMHub) buildOMState(room *omRoom, viewer OMColor) OMGameStatePayload {
 
 	return OMGameStatePayload{
 		GameID:            game.ID,
+		Phase:             game.Phase,
 		YourColor:         viewer,
 		CurrentColor:      game.CurrentColor,
 		BlackName:         game.Names[OMBlack],
@@ -418,7 +418,7 @@ func (h *OMHub) finishIfOver(room *omRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[OMColor]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // recordResult 경기 로그·ntfy·전적 기록
@@ -454,13 +454,12 @@ func (h *OMHub) handleRematch(client *OMClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[OMColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	opponent := room.Clients[omOther(client.Color)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[omOther(client.Color)] {
 		h.restartRematch(room)
 		return
@@ -707,6 +706,10 @@ func (h *OMHub) handleRejoin(client *OMClient, msg OMMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == OMPhaseGameOver {
+		h.sendToClient(client, OMMessage{
+			Type:    OMMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Color], room.Rematch[omOther(client.Color)]),
+		})
 		h.sendToClient(client, OMMessage{Type: OMMsgGameOver, Payload: omGameOverPayload(room.Game)})
 	}
 }

@@ -17,7 +17,7 @@ type csRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[CSSide]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -431,7 +431,7 @@ func (h *CSHub) finishIfOver(room *csRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[CSSide]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // handleRematch 게임 종료 후 재대결 신청. 봇전은 즉시, 사람전은 양쪽 신청 시 재시작.
@@ -443,13 +443,12 @@ func (h *CSHub) handleRematch(client *CSClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[CSSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[csOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[csOther(client.Side)] {
 		h.restartRematch(room)
 		return
@@ -670,6 +669,10 @@ func (h *CSHub) handleRejoin(client *CSClient, msg CSMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == CSPhaseGameOver {
+		h.sendToClient(client, CSMessage{
+			Type:    CSMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Side], room.Rematch[csOther(client.Side)]),
+		})
 		h.sendToClient(client, CSMessage{Type: CSMsgGameOver, Payload: csGameOverPayload(room.Game)})
 	}
 }

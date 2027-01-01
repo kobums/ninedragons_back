@@ -17,7 +17,7 @@ type jhRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[JHRole]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -485,7 +485,7 @@ func (h *JHHub) finishIfOver(room *jhRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[JHRole]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(&h.sessionManager, room.Clients, func() { h.roomExpired <- gameID })
 }
 
 // handleRematch 게임 종료 후 재대결 신청. 양쪽 모두 신청하면 재시작.
@@ -497,13 +497,12 @@ func (h *JHHub) handleRematch(client *JHClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[JHRole]bool{}
 	}
-	room.Rematch[client.Role] = true
-
 	opponent := room.Clients[jhOther(client.Role)]
 	if opponent == nil || !opponent.Connected {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Role] = true
 	if room.Rematch[jhOther(client.Role)] {
 		h.restartRematch(room)
 		return
@@ -717,6 +716,10 @@ func (h *JHHub) handleRejoin(client *JHClient, msg JHMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == JHPhaseGameOver {
+		h.sendToClient(client, JHMessage{
+			Type:    JHMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Role], room.Rematch[jhOther(client.Role)]),
+		})
 		h.sendToClient(client, JHMessage{Type: JHMsgGameOver, Payload: jhGameOverPayload(room.Game)})
 	}
 }

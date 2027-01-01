@@ -44,6 +44,9 @@ func TestEveryRematchChecksOpponent(t *testing.T) {
 		if connected < 0 || left < connected || restart < left {
 			t.Errorf("%s: 재대결을 시작하기 전에 상대가 있는지 확인하지 않는다", f)
 		}
+		if strings.Index(body, "room.Rematch[client.") < left {
+			t.Errorf("%s: 거절한 신청이 기록에 남는다", f)
+		}
 		checked++
 	}
 	if checked < 14 {
