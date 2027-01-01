@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,7 +16,7 @@ type smRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[SMColor]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -349,6 +348,7 @@ func (h *SMHub) buildSMState(room *smRoom, viewer SMColor) SMGameStatePayload {
 
 	return SMGameStatePayload{
 		GameID:            game.ID,
+		Phase:             game.Phase,
 		YourColor:         viewer,
 		CurrentColor:      game.CurrentColor,
 		RedName:           game.Names[SMRed],
@@ -426,7 +426,7 @@ func (h *SMHub) finishIfOver(room *smRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[SMColor]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
 }
 
 // recordResult 경기 로그·ntfy·전적 기록
@@ -715,6 +715,10 @@ func (h *SMHub) handleRejoin(client *SMClient, msg SMMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == SMPhaseGameOver {
+		h.sendToClient(client, SMMessage{
+			Type:    SMMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Color], room.Rematch[smOther(client.Color)]),
+		})
 		h.sendToClient(client, SMMessage{Type: SMMsgGameOver, Payload: smGameOverPayload(room.Game)})
 	}
 }

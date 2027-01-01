@@ -67,6 +67,7 @@ const (
 	CSMsgEvent                CSMessageType = "cs_event"
 	CSMsgGameOver             CSMessageType = "cs_game_over"
 	CSMsgRematchOffer         CSMessageType = "cs_rematch_offer"
+	CSMsgRematchStatus        CSMessageType = "cs_rematch_status"
 	CSMsgOpponentDisconnected CSMessageType = "cs_opponent_disconnected"
 	CSMsgOpponentReconnected  CSMessageType = "cs_opponent_reconnected"
 	CSMsgSessionExpired       CSMessageType = "cs_session_expired"

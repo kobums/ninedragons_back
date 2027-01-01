@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,7 +16,7 @@ type rvRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[RVColor]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -354,6 +353,7 @@ func (h *RVHub) buildRVState(room *rvRoom, viewer RVColor) RVGameStatePayload {
 
 	return RVGameStatePayload{
 		GameID:            game.ID,
+		Phase:             game.Phase,
 		YourColor:         viewer,
 		CurrentColor:      game.CurrentColor,
 		BlackName:         game.Names[RVBlack],
@@ -439,7 +439,7 @@ func (h *RVHub) finishIfOver(room *rvRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[RVColor]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
 }
 
 // recordResult 경기 로그·ntfy·전적 기록
@@ -729,6 +729,10 @@ func (h *RVHub) handleRejoin(client *RVClient, msg RVMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == RVPhaseGameOver {
+		h.sendToClient(client, RVMessage{
+			Type:    RVMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Color], room.Rematch[rvOther(client.Color)]),
+		})
 		h.sendToClient(client, RVMessage{Type: RVMsgGameOver, Payload: rvGameOverPayload(room.Game)})
 	}
 }

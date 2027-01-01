@@ -18,7 +18,7 @@ type nbRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[NBSide]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -480,7 +480,7 @@ func (h *NBHub) finishIfOver(room *nbRoom) {
 	// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 	room.Rematch = map[NBSide]bool{}
 	gameID := game.ID
-	room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+	room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
 }
 
 // recordResult 경기 로그·전적 기록
@@ -752,6 +752,10 @@ func (h *NBHub) handleRejoin(client *NBClient, msg NBMessage) {
 	})
 	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
 	if room.Game.Phase == NBPhaseGameOver {
+		h.sendToClient(client, NBMessage{
+			Type:    NBMsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Side], room.Rematch[nbOther(client.Side)]),
+		})
 		h.sendToClient(client, NBMessage{Type: NBMsgGameOver, Payload: nbGameOverPayload(room.Game)})
 	}
 }

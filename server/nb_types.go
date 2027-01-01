@@ -58,6 +58,7 @@ const (
 	NBMsgEvent                NBMessageType = "nb_event"
 	NBMsgGameOver             NBMessageType = "nb_game_over"
 	NBMsgRematchOffer         NBMessageType = "nb_rematch_offer"
+	NBMsgRematchStatus        NBMessageType = "nb_rematch_status"
 	NBMsgOpponentDisconnected NBMessageType = "nb_opponent_disconnected"
 	NBMsgOpponentReconnected  NBMessageType = "nb_opponent_reconnected"
 	NBMsgSessionExpired       NBMessageType = "nb_session_expired"

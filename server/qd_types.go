@@ -54,6 +54,7 @@ const (
 	QDMsgEvent                QDMessageType = "qd_event"
 	QDMsgGameOver             QDMessageType = "qd_game_over"
 	QDMsgRematchOffer         QDMessageType = "qd_rematch_offer"
+	QDMsgRematchStatus        QDMessageType = "qd_rematch_status"
 	QDMsgOpponentDisconnected QDMessageType = "qd_opponent_disconnected"
 	QDMsgOpponentReconnected  QDMessageType = "qd_opponent_reconnected"
 	QDMsgSessionExpired       QDMessageType = "qd_session_expired"

@@ -28,8 +28,9 @@ const (
 	MsgWaitingPlayer MessageType = "waiting_player"
 
 	// 재대결 관련
-	MsgRematch      MessageType = "rematch"
-	MsgRematchOffer MessageType = "rematch_offer"
+	MsgRematch       MessageType = "rematch"
+	MsgRematchOffer  MessageType = "rematch_offer"
+	MsgRematchStatus MessageType = "rematch_status"
 
 	// 재접속 관련
 	MsgRejoinGame           MessageType = "rejoin_game"
@@ -139,6 +140,7 @@ type GameStatePayload struct {
 	RedRoundTile      *int                `json:"redRoundTile"`
 	RoundHistory      []RoundHistoryEntry `json:"roundHistory"`
 	OpponentConnected bool                `json:"opponentConnected"`
+	IsOver            bool                `json:"isOver"`
 }
 
 type TilePlayedPayload struct {
@@ -177,8 +179,9 @@ const (
 	NCMsgUseHidden     NCMessageType = "nc_use_hidden"
 
 	// 재대결 관련
-	NCMsgRematch      NCMessageType = "nc_rematch"
-	NCMsgRematchOffer NCMessageType = "nc_rematch_offer"
+	NCMsgRematch       NCMessageType = "nc_rematch"
+	NCMsgRematchOffer  NCMessageType = "nc_rematch_offer"
+	NCMsgRematchStatus NCMessageType = "nc_rematch_status"
 
 	// 재접속 관련
 	NCMsgRejoinGame           NCMessageType = "nc_rejoin_game"
@@ -337,4 +340,5 @@ type NCGameStatePayload struct {
 	OpponentUsedHiddenThisRound bool             `json:"opponentUsedHiddenThisRound"`
 	YourBlockChoiceMade         bool             `json:"yourBlockChoiceMade"`
 	OpponentConnected           bool             `json:"opponentConnected"`
+	IsOver                      bool             `json:"isOver"`
 }

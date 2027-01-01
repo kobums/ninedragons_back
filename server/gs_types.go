@@ -56,6 +56,7 @@ const (
 	GSMsgEvent                GSMessageType = "gs_event"
 	GSMsgGameOver             GSMessageType = "gs_game_over"
 	GSMsgRematchOffer         GSMessageType = "gs_rematch_offer"
+	GSMsgRematchStatus        GSMessageType = "gs_rematch_status"
 	GSMsgOpponentDisconnected GSMessageType = "gs_opponent_disconnected"
 	GSMsgOpponentReconnected  GSMessageType = "gs_opponent_reconnected"
 	GSMsgSessionExpired       GSMessageType = "gs_session_expired"

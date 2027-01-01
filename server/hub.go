@@ -21,7 +21,7 @@ type ndRoom struct {
 
 	// ---- 재대결 창 (게임 종료 후) ----
 	Rematch      map[PlayerColor]bool
-	CleanupTimer *time.Timer
+	CleanupTimer *rematchTimer
 
 	// Code 사설 방 초대 코드 (공용 매칭은 "")
 	Code string
@@ -255,6 +255,24 @@ func (h *Hub) handleRejoin(client *Client, msg Message) {
 		Type:    MsgGameState,
 		Payload: h.buildGameState(room, client.Color),
 	})
+	// 끊긴 사이에 판이 끝났다면 결과도 다시 보낸다 (재대결 창이 열려 있는 동안)
+	if over, _ := room.Game.IsGameOver(); over {
+		otherColor := Red
+		if client.Color == Red {
+			otherColor = Blue
+		}
+		h.sendToClient(client, Message{
+			Type:    MsgRematchStatus,
+			Payload: room.CleanupTimer.status(room.Rematch[client.Color], room.Rematch[otherColor]),
+		})
+		h.sendToClient(client, Message{Type: MsgGameOver, Payload: ndGameOverPayload(room.Game)})
+	}
+}
+
+// ndGameOverPayload 끝난 판의 결과
+func ndGameOverPayload(game *Game) GameOverPayload {
+	_, winner := game.IsGameOver()
+	return GameOverPayload{Winner: winner, BlueWins: game.BlueWins, RedWins: game.RedWins}
 }
 
 // buildGameState 재접속 복원용 게임 상태 스냅샷
@@ -263,6 +281,7 @@ func (h *Hub) buildGameState(room *ndRoom, yourColor PlayerColor) GameStatePaylo
 	blueName := game.Names[Blue]
 	redName := game.Names[Red]
 
+	over, _ := game.IsGameOver()
 	opponentConnected := false
 	if opponent := h.opponentOf(room, yourColor); opponent != nil && opponent.Connected {
 		opponentConnected = true
@@ -283,6 +302,7 @@ func (h *Hub) buildGameState(room *ndRoom, yourColor PlayerColor) GameStatePaylo
 		RedRoundTile:      game.RoundTiles[Red],
 		RoundHistory:      game.History(),
 		OpponentConnected: opponentConnected,
+		IsOver:            over,
 	}
 }
 
@@ -617,12 +637,8 @@ func (h *Hub) handlePlayTile(client *Client, msg Message) {
 		isOver, finalWinner := game.IsGameOver()
 		if isOver {
 			h.broadcastToRoom(room, Message{
-				Type: MsgGameOver,
-				Payload: GameOverPayload{
-					Winner:   finalWinner,
-					BlueWins: game.BlueWins,
-					RedWins:  game.RedWins,
-				},
+				Type:    MsgGameOver,
+				Payload: ndGameOverPayload(game),
 			})
 
 			// 경기 결과 로그
@@ -631,7 +647,7 @@ func (h *Hub) handlePlayTile(client *Client, msg Message) {
 			// 재대결 창: 방·세션을 잠시 유지하고 재대결 신청을 기다린다
 			room.Rematch = map[PlayerColor]bool{}
 			gameID := game.ID
-			room.CleanupTimer = time.AfterFunc(rematchWindow, func() { h.roomExpired <- gameID })
+			room.CleanupTimer = openRematchWindow(func() { h.roomExpired <- gameID })
 		}
 	}
 }

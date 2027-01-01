@@ -53,6 +53,7 @@ const (
 	OMMsgEvent                OMMessageType = "om_event"
 	OMMsgGameOver             OMMessageType = "om_game_over"
 	OMMsgRematchOffer         OMMessageType = "om_rematch_offer"
+	OMMsgRematchStatus        OMMessageType = "om_rematch_status"
 	OMMsgOpponentDisconnected OMMessageType = "om_opponent_disconnected"
 	OMMsgOpponentReconnected  OMMessageType = "om_opponent_reconnected"
 	OMMsgSessionExpired       OMMessageType = "om_session_expired"
@@ -123,6 +124,7 @@ type OMMovePayload struct {
 // OMGameStatePayload 게임 스냅샷. 은닉 정보가 없어 YourColor 외에는 양측 동일하다.
 type OMGameStatePayload struct {
 	GameID       string  `json:"gameId"`
+	Phase        OMPhase `json:"phase"`
 	YourColor    OMColor `json:"yourColor"`
 	CurrentColor OMColor `json:"currentColor"`
 	BlackName    string  `json:"blackName"`

@@ -73,6 +73,7 @@ const (
 	JHMsgEvent                JHMessageType = "jh_event"
 	JHMsgGameOver             JHMessageType = "jh_game_over"
 	JHMsgRematchOffer         JHMessageType = "jh_rematch_offer"
+	JHMsgRematchStatus        JHMessageType = "jh_rematch_status"
 	JHMsgOpponentDisconnected JHMessageType = "jh_opponent_disconnected"
 	JHMsgOpponentReconnected  JHMessageType = "jh_opponent_reconnected"
 	JHMsgSessionExpired       JHMessageType = "jh_session_expired"

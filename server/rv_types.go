@@ -55,6 +55,7 @@ const (
 	RVMsgEvent                RVMessageType = "rv_event"
 	RVMsgGameOver             RVMessageType = "rv_game_over"
 	RVMsgRematchOffer         RVMessageType = "rv_rematch_offer"
+	RVMsgRematchStatus        RVMessageType = "rv_rematch_status"
 	RVMsgOpponentDisconnected RVMessageType = "rv_opponent_disconnected"
 	RVMsgOpponentReconnected  RVMessageType = "rv_opponent_reconnected"
 	RVMsgSessionExpired       RVMessageType = "rv_session_expired"
@@ -129,6 +130,7 @@ type RVMovePayload struct {
 // OpponentConnected 외에는 양측 동일하다.
 type RVGameStatePayload struct {
 	GameID       string  `json:"gameId"`
+	Phase        RVPhase `json:"phase"`
 	YourColor    RVColor `json:"yourColor"`
 	CurrentColor RVColor `json:"currentColor"` // 종료 후에는 ""
 	BlackName    string  `json:"blackName"`
