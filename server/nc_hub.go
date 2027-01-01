@@ -630,8 +630,6 @@ func (h *NCHub) handleRematch(client *NCClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[TeamColor]bool{}
 	}
-	room.Rematch[client.Team] = true
-
 	otherTeam := Team2
 	if client.Team == Team2 {
 		otherTeam = Team1
@@ -641,6 +639,7 @@ func (h *NCHub) handleRematch(client *NCClient) {
 		h.sendToClient(client, NCMessage{Type: NCMsgError, Payload: ErrorPayload{Message: opponentLeftMsg}})
 		return
 	}
+	room.Rematch[client.Team] = true
 	if opponent.Bot || room.Rematch[otherTeam] {
 		h.restartRematch(room)
 		return

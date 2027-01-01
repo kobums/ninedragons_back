@@ -664,8 +664,6 @@ func (h *Hub) handleRematch(client *Client) {
 	if room.Rematch == nil {
 		room.Rematch = map[PlayerColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	otherColor := Red
 	if client.Color == Red {
 		otherColor = Blue
@@ -675,6 +673,7 @@ func (h *Hub) handleRematch(client *Client) {
 		h.sendToClient(client, Message{Type: MsgError, Payload: ErrorPayload{Message: opponentLeftMsg}})
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[otherColor] {
 		h.restartRematch(room)
 		return

@@ -497,13 +497,12 @@ func (h *JHHub) handleRematch(client *JHClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[JHRole]bool{}
 	}
-	room.Rematch[client.Role] = true
-
 	opponent := room.Clients[jhOther(client.Role)]
 	if opponent == nil || !opponent.Connected {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Role] = true
 	if room.Rematch[jhOther(client.Role)] {
 		h.restartRematch(room)
 		return

@@ -443,13 +443,12 @@ func (h *CSHub) handleRematch(client *CSClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[CSSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[csOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[csOther(client.Side)] {
 		h.restartRematch(room)
 		return

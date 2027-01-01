@@ -462,13 +462,12 @@ func (h *SMHub) handleRematch(client *SMClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[SMColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	opponent := room.Clients[smOther(client.Color)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[smOther(client.Color)] {
 		h.restartRematch(room)
 		return

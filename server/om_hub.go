@@ -454,13 +454,12 @@ func (h *OMHub) handleRematch(client *OMClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[OMColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	opponent := room.Clients[omOther(client.Color)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[omOther(client.Color)] {
 		h.restartRematch(room)
 		return

@@ -602,13 +602,12 @@ func (h *STHub) handleRematch(client *STClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[STSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[stOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[stOther(client.Side)] {
 		h.restartRematch(room)
 		return

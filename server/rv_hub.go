@@ -475,13 +475,12 @@ func (h *RVHub) handleRematch(client *RVClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[RVColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	opponent := room.Clients[rvOther(client.Color)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[rvOther(client.Color)] {
 		h.restartRematch(room)
 		return

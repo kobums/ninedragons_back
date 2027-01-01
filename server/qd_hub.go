@@ -425,13 +425,12 @@ func (h *QDHub) handleRematch(client *QDClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[QDSide]bool{}
 	}
-	room.Rematch[client.Side] = true
-
 	opponent := room.Clients[qdOther(client.Side)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Side] = true
 	if opponent.Bot || room.Rematch[qdOther(client.Side)] {
 		h.restartRematch(room)
 		return

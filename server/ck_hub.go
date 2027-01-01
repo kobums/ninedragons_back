@@ -487,13 +487,12 @@ func (h *CKHub) handleRematch(client *CKClient) {
 	if room.Rematch == nil {
 		room.Rematch = map[CKColor]bool{}
 	}
-	room.Rematch[client.Color] = true
-
 	opponent := room.Clients[ckOther(client.Color)]
 	if opponent == nil || (!opponent.Bot && !opponent.Connected) {
 		h.sendError(client, opponentLeftMsg)
 		return
 	}
+	room.Rematch[client.Color] = true
 	if opponent.Bot || room.Rematch[ckOther(client.Color)] {
 		h.restartRematch(room)
 		return
