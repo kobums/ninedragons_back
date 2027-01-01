@@ -46,15 +46,9 @@ func TestNDRematchVsBot(t *testing.T) {
 	}
 }
 
-// TestNDRematchOfferHumans 사람전 재대결: 한쪽 신청 → 상대 제안 수신 → 수락 시 재시작
-func TestNDRematchOfferHumans(t *testing.T) {
-	_, url, cleanup := newTestServer(t, defaultDisconnectGrace)
-	defer cleanup()
-
-	c1, c2, session1, session2 := joinTwoPlayers(t, url)
-	defer c1.conn.Close()
-	defer c2.conn.Close()
-
+// ndPlayHumansToGameOver 파랑(c1)이 이기는 대본으로 사람전을 끝낸다
+func ndPlayHumansToGameOver(t *testing.T, c1, c2 *testClient) {
+	t.Helper()
 	// 파랑(선공)이 매 라운드 이기는 대본으로 5선승 완주 (1 vs 9 특수 규칙 회피)
 	blueTiles := []int{5, 6, 7, 8, 9}
 	redTiles := []int{4, 3, 2, 1, 5}
@@ -70,6 +64,18 @@ func TestNDRematchOfferHumans(t *testing.T) {
 		t.Fatalf("winner = %v, want blue", over["winner"])
 	}
 	c2.waitFor(t, MsgGameOver)
+}
+
+// TestNDRematchOfferHumans 사람전 재대결: 한쪽 신청 → 상대 제안 수신 → 수락 시 재시작
+func TestNDRematchOfferHumans(t *testing.T) {
+	_, url, cleanup := newTestServer(t, defaultDisconnectGrace)
+	defer cleanup()
+
+	c1, c2, session1, session2 := joinTwoPlayers(t, url)
+	defer c1.conn.Close()
+	defer c2.conn.Close()
+
+	ndPlayHumansToGameOver(t, c1, c2)
 
 	// 한쪽 신청 → 상대가 제안을 받고 수락하면 같은 방에서 재시작
 	c1.send(t, Message{Type: MsgRematch})
